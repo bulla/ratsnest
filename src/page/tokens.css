@@ -156,6 +156,12 @@
   --color-lcd-screen: #1c2f7a;
   --color-lcd-screen-lit: #2f55e0;
   --color-lcd-cell: #3a52b8;
+  /* A DHT20 temperature and humidity sensor (ADR 0063): its black case, the grille's dark slots,
+     which are not read, and its model and legs' names printed white, which are, so they clear
+     4.5:1 on the case. */
+  --color-temperature-sensor: #2a2b2f;
+  --color-temperature-sensor-grille: #0f1012;
+  --color-temperature-sensor-ink: #ffffff;
   /* A carbon resistor's body, and the resistor colour code. Band N is digit N, black 0 to white
      9, and gold is the 5% tolerance band. A code, not a palette: a reader reads the value off the
      part by these. */

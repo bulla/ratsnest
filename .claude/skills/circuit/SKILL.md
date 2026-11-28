@@ -305,6 +305,28 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   and across the channel, as `counting-screen.ts` does. Its script needs a library: name it in
   `libraries`, below. On a supply it is refused.
 
+- **A DHT20 temperature and humidity sensor**, on a Pico, is read over I2C (ADR 0063):
+
+  ```ts
+  {
+    kind: "temperatureSensor",
+    model: "DHT20",
+    power: "f24",
+    data: "f25",
+    ground: "f26",
+    clock: "f27",
+  },
+  ```
+
+  It stands in the board by its four legs, side by side in one row: VDD, SDA, GND and SCL, left to
+  right, its grille towards row j. `power`, its VDD, goes on 3V3(OUT); `ground` on ground; `data` and
+  `clock` each straight on a GPIO of its own, an I2C pair, as the LCD's are, the ADC's pins allowed.
+  It needs no resistor: MicroPython turns the Pico's pull-ups on. Its case stands over the six rows
+  above its legs, and over the channel from row f, so keep those holes empty. `thermometer.ts` has
+  its legs in `f24` to `f27`, 3V3 brought along row b and across the channel, GP14 and GP15 along
+  rows j and i, and ground from the bottom − rail. Its script needs a library: name it in
+  `libraries`, below. On a supply it is refused.
+
 A script that imports a library the Pico does not carry names it in `libraries`, after `script`
 (ADR 0062): its name as its author writes it, the address of its page, and the address of each file
 the reader saves on the Pico, the raw text, whose last part is the name it is saved under. The page

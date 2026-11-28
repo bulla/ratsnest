@@ -133,3 +133,4 @@ Each new record adds a row here.
 | [0060](0060-let-the-pico-write-on-a-character-lcd-through-its-i2c-backpack-powered-from-vbus.md)                 | Let the Pico write on a character LCD through its I2C backpack, powered from VBUS                  |
 | [0061](0061-lay-a-part-with-its-pins-at-one-end-along-the-board-its-jumpers-round-that-end.md)                   | Lay a part with its pins at one end along the board, its jumpers round that end                    |
 | [0062](0062-let-a-circuit-name-the-libraries-its-script-needs-and-where-to-fetch-each-file.md)                   | Let a circuit name the libraries its script needs, and where to fetch each file                    |
+| [0063](0063-let-the-pico-read-a-dht20-temperature-and-humidity-sensor-over-i2c-powered-from-3v3.md)              | Let the Pico read a DHT20 temperature and humidity sensor over I2C, powered from 3V3               |

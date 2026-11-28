@@ -121,6 +121,17 @@ export interface PageWords {
     base: Place,
     collector: Place,
   ) => string;
+  /**
+   * A temperature and humidity sensor (ADR 0063), by its model, and where each of its legs goes: VDD,
+   * SDA, GND and SCL.
+   */
+  readonly temperatureSensor: (
+    model: string,
+    power: Place,
+    data: Place,
+    ground: Place,
+    clock: Place,
+  ) => string;
   /** A diode (ADR 0049), by its model: its anode, then its cathode, the end its band is at. */
   readonly diode: (model: string, anode: Place, cathode: Place) => string;
   /** A ceramic capacitor (ADR 0051), its value written already, the code it prints, and its legs. */
@@ -245,6 +256,8 @@ export interface PageWords {
   readonly listWire: (colour: string, count: number) => string;
   readonly listLongWire: (colour: string, count: number) => string;
   readonly listCable: string;
+  /** Temperature and humidity sensors of one model, the name it is also sold under, and how many. */
+  readonly listTemperatureSensor: (model: string, alias: string, count: number) => string;
 
   /** The notes under the script. */
   readonly ledPolarity: string;
@@ -282,6 +295,15 @@ export interface PageWords {
   readonly resistorArrayCode: (code: string, ohms: string) => string;
   /** That a motion sensor's jumpers go on by its pins' names, and that it settles once powered. */
   readonly pirPins: string;
+  /**
+   * A temperature sensor model's legs' names, left to right, its address on the bus, and that its legs
+   * are thin (ADR 0063).
+   */
+  readonly temperatureSensorPins: (
+    model: string,
+    legs: readonly string[],
+    address: string,
+  ) => string;
   /** That an LCD's jumpers go on by its pins' names, its address on the bus, and its contrast dial. */
   readonly lcdPins: string;
   /**
@@ -442,6 +464,8 @@ export const ENGLISH_PAGE: PageWords = {
     `A ${microfarads} capacitor: its + leg ${englishIn(plus)}, and its − leg, under the stripe, ${englishIn(minus)}.`,
   transistor: (model, type, emitter, base, collector) =>
     `A ${model} ${type} transistor, its flat face towards row <span class="hole">j</span>: its emitter ${englishIn(emitter)}, its base ${englishIn(base)} and its collector ${englishIn(collector)}.`,
+  temperatureSensor: (model, power, data, ground, clock) =>
+    `A ${model} temperature and humidity sensor, its grille towards row <span class="hole">j</span>: its VDD leg ${englishIn(power)}, its SDA leg ${englishIn(data)}, its GND leg ${englishIn(ground)} and its SCL leg ${englishIn(clock)}.`,
   diode: (model, anode, cathode) =>
     `A ${model} diode: its anode ${englishIn(anode)}, and its cathode, at the band, ${englishIn(cathode)}.`,
   ceramic: (nanofarads, code, from, to) =>
@@ -541,6 +565,8 @@ export const ENGLISH_PAGE: PageWords = {
   listLongWire: (colour, count) =>
     `${capitalised(colour)} ${plural("en", count, ENGLISH_JUMPERS)}, long and flexible: about 10 cm.`,
   listCable: "Micro-USB cable that carries data. A charge-only cable will not reach the Pico.",
+  listTemperatureSensor: (model, alias, count) =>
+    `${model} temperature and humidity ${plural("en", count, { one: "sensor", other: "sensors" })}, also sold as ${alias}: four legs 2.54 mm apart, as a breadboard's holes are.`,
 
   ledPolarity:
     "An LED's long leg is + and goes towards the pin. One put in backwards stays dark, but it is not damaged: turn it round.",
@@ -573,6 +599,8 @@ export const ENGLISH_PAGE: PageWords = {
     files.length === 1
       ? `This script needs the ${name} library, which the Pico does not have. Open its file, ${files[0]}, copy all of it into a new tab in Thonny, and save it on the Raspberry Pi Pico under the same name, before you run the script.`
       : `This script needs the ${name} library, which the Pico does not have. Open each of its files, ${englishList(files)}, copy all of it into a new tab in Thonny, and save it on the Raspberry Pi Pico under the same name, before you run the script.`,
+  temperatureSensorPins: (model, legs, address) =>
+    `With its grille towards you and its legs down, a ${model}'s legs are ${englishList(legs)}, left to right. Its address on the I2C bus is ${address}. Its legs are thin: push it in gently and straight, without bending them.`,
   pirPins:
     "A motion sensor's board names its three pins, beside them or under its dome: VCC or +, OUT or SIG, and GND. Push each jumper onto the pin of its name, whatever order they are in: it differs from one sensor to another. Once powered, it takes up to a minute to settle.",
   dipPullUp:
@@ -766,6 +794,8 @@ export const FRENCH_PAGE: PageWords = {
     `Un condensateur de ${microfarads}${NNBSP}: sa patte + ${frenchIn(plus)}, et sa patte −, du côté de la bande, ${frenchIn(minus)}.`,
   transistor: (model, type, emitter, base, collector) =>
     `Un transistor ${type} ${model}, sa face plate vers la rangée <span class="hole">j</span>${NNBSP}: son émetteur ${frenchIn(emitter)}, sa base ${frenchIn(base)} et son collecteur ${frenchIn(collector)}.`,
+  temperatureSensor: (model, power, data, ground, clock) =>
+    `Un capteur de température et d’humidité ${model}, sa grille vers la rangée <span class="hole">j</span>${NNBSP}: sa patte VDD ${frenchIn(power)}, sa patte SDA ${frenchIn(data)}, sa patte GND ${frenchIn(ground)} et sa patte SCL ${frenchIn(clock)}.`,
   diode: (model, anode, cathode) =>
     `Une diode ${model}${NNBSP}: son anode ${frenchIn(anode)}, et sa cathode, du côté de la bande, ${frenchIn(cathode)}.`,
   ceramic: (nanofarads, code, from, to) =>
@@ -883,6 +913,8 @@ export const FRENCH_PAGE: PageWords = {
   },
   listCable:
     "Câble micro-USB qui transporte les données. Un câble de charge seule n’atteindra pas le Pico.",
+  listTemperatureSensor: (model, alias, count) =>
+    `${plural("fr", count, { one: "Capteur", many: "Capteurs", other: "Capteurs" })} de température et d’humidité ${model}, aussi ${plural("fr", count, { one: "vendu", many: "vendus", other: "vendus" })} sous le nom ${alias}${NNBSP}: quatre pattes espacées de 2,54 mm, comme les trous d’une plaque d’essai.`,
 
   ledPolarity: `La grande patte d’une LED est le + et va du côté de la broche. Une LED mise à l’envers reste éteinte, mais elle n’est pas abîmée${NNBSP}: retournez-la.`,
   rgbLedPolarity: (dataPin) =>
@@ -910,6 +942,8 @@ export const FRENCH_PAGE: PageWords = {
     files.length === 1
       ? `Ce script a besoin de la bibliothèque ${name}, que le Pico n’a pas. Ouvrez son fichier, ${files[0]}, copiez-le en entier dans un nouvel onglet de Thonny et enregistrez-le sur le Raspberry Pi Pico sous le même nom, avant de lancer le script.`
       : `Ce script a besoin de la bibliothèque ${name}, que le Pico n’a pas. Ouvrez chacun de ses fichiers, ${frenchList(files)}, copiez-le en entier dans un nouvel onglet de Thonny et enregistrez-le sur le Raspberry Pi Pico sous le même nom, avant de lancer le script.`,
+  temperatureSensorPins: (model, legs, address) =>
+    `Grille vers vous et pattes vers le bas, les pattes d’un ${model} sont, de gauche à droite, ${frenchList(legs)}. Son adresse sur le bus I2C est ${address}. Ses pattes sont fines${NNBSP}: enfoncez-le doucement et bien droit, sans les plier.`,
   pirPins: `La carte d’un détecteur de mouvement nomme ses trois broches, à côté d’elles ou sous son dôme${NNBSP}: VCC ou +, OUT ou SIG, et GND. Branchez chaque fil sur la broche de son nom, quel que soit leur ordre${NNBSP}: il change d’un détecteur à l’autre. Une fois alimenté, il lui faut jusqu’à une minute pour se stabiliser.`,
   dipPullUp:
     "Chaque interrupteur d’un interrupteur DIP relie ses deux pattes tant qu’il est en marche. Une patte va à la masse et l’autre à une broche à elle, que le script tire vers le haut à l’intérieur du Pico, si bien qu’elle lit 1 tant que son interrupteur est à l’arrêt et 0 tant qu’il est en marche. Relié au 3V3(OUT), chaque broche aurait besoin d’une résistance de tirage vers le bas, et celles du Pico 2 W ne suffisent pas à la maintenir au niveau bas.",
@@ -1101,6 +1135,8 @@ export const RUSSIAN_PAGE: PageWords = {
     `Конденсатор ${microfarads}: ножка + ${russianIn(plus)}, ножка −, со стороны полосы, ${russianIn(minus)}.`,
   transistor: (model, type, emitter, base, collector) =>
     `Транзистор ${type} ${model}, плоской стороной к ряду <span class="hole">j</span>: эмиттер ${russianIn(emitter)}, база ${russianIn(base)}, коллектор ${russianIn(collector)}.`,
+  temperatureSensor: (model, power, data, ground, clock) =>
+    `Датчик температуры и влажности ${model}, решёткой к ряду <span class="hole">j</span>: ножка VDD ${russianIn(power)}, ножка SDA ${russianIn(data)}, ножка GND ${russianIn(ground)} и ножка SCL ${russianIn(clock)}.`,
   diode: (model, anode, cathode) =>
     `Диод ${model}: анод ${russianIn(anode)}, катод, со стороны полосы, ${russianIn(cathode)}.`,
   ceramic: (nanofarads, code, from, to) =>
@@ -1195,6 +1231,8 @@ export const RUSSIAN_PAGE: PageWords = {
   listCeramic: (nanofarads, code) => `Керамический конденсатор ${nanofarads}, маркировка ${code}.`,
   listWire: (colour) => `Перемычка ${colour}, короткая.`,
   listLongWire: (colour) => `Перемычка ${colour}, длинная и гибкая: около 10 см.`,
+  listTemperatureSensor: (model, alias) =>
+    `Датчик температуры и влажности ${model}, он же ${alias}: четыре ножки с шагом 2,54 мм, как отверстия макетной платы.`,
   listCable:
     "Кабель micro-USB, передающий данные. Кабель только для зарядки не подойдёт: по нему Pico не получит данных.",
 
@@ -1229,6 +1267,8 @@ export const RUSSIAN_PAGE: PageWords = {
     files.length === 1
       ? `Этому скрипту нужна библиотека ${name}, которой на Pico нет. Откройте её файл, ${files[0]}, скопируйте его целиком в новую вкладку Thonny и сохраните на Raspberry Pi Pico под тем же именем, прежде чем запускать скрипт.`
       : `Этому скрипту нужна библиотека ${name}, которой на Pico нет. Откройте каждый её файл, ${russianList(files)}, скопируйте его целиком в новую вкладку Thonny и сохраните на Raspberry Pi Pico под тем же именем, прежде чем запускать скрипт.`,
+  temperatureSensorPins: (model, legs, address) =>
+    `Если смотреть на решётку, ножками вниз, у ${model} слева направо: ${russianList(legs)}. Его адрес на шине I2C: ${address}. Ножки у него тонкие: вставляйте его аккуратно и прямо, не сгибая их.`,
   pirPins:
     "На плате датчика движения подписаны три вывода, рядом с ними или под куполом: VCC или +, OUT или SIG, и GND. Надевайте каждую перемычку на вывод с её подписью, в каком бы порядке они ни шли: у разных датчиков он разный. После включения датчику нужно до минуты, чтобы успокоиться.",
   dipPullUp:

@@ -126,6 +126,14 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   each its name, its page and the address of each of its files, every one `https://`, each file a
   `.py` or `.mpy`. The page says above the script to save each file on the Pico under its own name,
   and links the library and each file.
+- A DHT20 temperature and humidity sensor, `{ kind: "temperatureSensor", model, power, data,
+  ground, clock }`, in a circuit on a Pico: its model, `DHT20`, and the holes its four legs go in,
+  side by side in one row, VDD, SDA, GND and SCL, left to right, its grille towards row j.
+  `rnest check` holds VDD on 3V3(OUT), GND on ground, and SDA and SCL each straight on a GPIO of
+  their own, an I2C bus's SDA and the same bus's SCL. The page draws it standing at its size, its
+  grille, its model and its legs' names laid out upright at every quarter turn, says where its legs
+  go, lists it, and notes its legs' order and its address. `examples/thermometer.ts` prints the
+  temperature and the humidity from it, on GP14 and GP15, through the library it links.
 
 ## [0.2.0] - 2026-11-23
 

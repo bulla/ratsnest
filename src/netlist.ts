@@ -28,6 +28,7 @@ import {
 } from "./drawing/breadboard";
 import { formatMicrofarads, formatOhms } from "./drawing/breadboard-svg";
 import { HEADER_PINS, type HeaderPin, headerPinOfGpio, PIN_PITCH_MM } from "./drawing/geometry";
+import { TEMPERATURE_SENSORS } from "./temperature-sensors";
 import { TRANSISTORS } from "./transistors";
 
 /**
@@ -262,6 +263,8 @@ function describe(part: Part, circuit: ShownCircuit): string {
     case "pir":
     case "lcd":
       return `the ${part.name}`;
+    case "temperatureSensor":
+      return `the ${part.model} with its VDD leg in ${part.power}`;
     case "barGraph":
       return `the ${part.segments}-segment bar graph in columns ${part.column} to ${part.column + part.segments - 1}${part.board === 2 ? " of the second breadboard" : ""}`;
     case "resistorArray":
@@ -322,6 +325,23 @@ function shapeProblems(part: Part, name: string): string[] {
         ? []
         : [
             `${name} needs its legs side by side in one row: ${TRANSISTORS[part.model].legs.join(", ")}, left to right, its flat face towards row j`,
+          ];
+    }
+    case "temperatureSensor": {
+      // Its legs in its model's order, left to right, so that its grille is towards row j (ADR 0063).
+      const model = TEMPERATURE_SENSORS[part.model];
+      const legs = model.legs.map((leg) => part[leg]);
+      const along = legs
+        .slice(1)
+        .every(
+          (leg, i) =>
+            sameRow(legs[i] as Hole, leg, 1) &&
+            holeAt(leg).column === holeAt(legs[i] as Hole).column + 1,
+        );
+      return along
+        ? []
+        : [
+            `${name} needs its legs side by side in one row: ${model.legs.map((leg) => model.names[leg]).join(", ")}, left to right, its grille towards row j`,
           ];
     }
     case "slidePotentiometer": {
@@ -874,9 +894,67 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     }
   }
 
-  // A character LCD through its I2C backpack (ADR 0060): VCC on VBUS, GND on ground, and SDA and SCL
-  // each straight on a GPIO of their own, an I2C bus's SDA and the same bus's SCL, and neither on a
-  // pin the ADC shares, which cannot take the 5 V the backpack pulls them up to.
+  // A part read or written over I2C, on a bus of its own, SDA and SCL each straight on a GPIO of
+  // their own, an I2C bus's SDA and the same bus's SCL (ADR 0060). `fiveVolts` says it pulls them up
+  // to 5 V, which a pin the ADC shares cannot take.
+  const i2cProblems = (
+    name: string,
+    lines: { readonly data: Hole; readonly clock: Hole },
+    fiveVolts: boolean,
+  ): string[] => {
+    const found: string[] = [];
+    const on = (node: string) =>
+      node === ground
+        ? "ground"
+        : pinsIn(node)
+            .map((pin) => pin.label)
+            .join(" and ") || "nothing";
+    const gpios: Partial<Record<"SDA" | "SCL", number>> = {};
+    for (const [leg, role] of [
+      ["data", "SDA"],
+      ["clock", "SCL"],
+    ] as const) {
+      const node = net(lines[leg]);
+      const pins = pinsIn(node).filter((pin) => pin.kind === "gpio");
+      const [pin] = pins;
+      if (!pin || pin.gpio === undefined || pins.length !== 1 || node === ground) {
+        found.push(`${name} has its ${role} on ${on(node)}: it goes straight to one GPIO`);
+        continue;
+      }
+      if ((terminals.get(node) ?? 0) !== 2) {
+        found.push(
+          `${name} has something else on its ${role}: only its pin, ${pin.label}, goes there`,
+        );
+        continue;
+      }
+      if (fiveVolts && (ANALOGUE_GPIOS as readonly number[]).includes(pin.gpio)) {
+        found.push(
+          `${name} has its ${role} on ${pin.label}, which the ADC shares and which cannot take the 5 V its backpack pulls ${role} up to: put it on another I2C pin`,
+        );
+        continue;
+      }
+      if (i2cOf(pin.gpio).role !== role) {
+        found.push(
+          `${name} has its ${role} on ${pin.label}, which is an I2C ${i2cOf(pin.gpio).role} pin: its ${role} goes on an ${role} pin, an ${role === "SDA" ? "even" : "odd"}-numbered GPIO, such as ${role === "SDA" ? "GP14" : "GP15"}`,
+        );
+        continue;
+      }
+      gpios[role] = pin.gpio;
+    }
+    if (gpios.SDA !== undefined && gpios.SCL !== undefined) {
+      const [data, clock] = [i2cOf(gpios.SDA), i2cOf(gpios.SCL)];
+      if (data.bus !== clock.bus) {
+        found.push(
+          `${name} has its SDA on I2C${data.bus}'s GP${gpios.SDA} and its SCL on I2C${clock.bus}'s GP${gpios.SCL}: both go on one bus, such as GP${gpios.SDA} and GP${gpios.SDA + 1}`,
+        );
+      }
+    }
+    return found;
+  };
+
+  // A character LCD through its I2C backpack (ADR 0060): VCC on VBUS, GND on ground, and its SDA and
+  // SCL on one bus, neither on a pin the ADC shares, which cannot take the 5 V the backpack pulls
+  // them up to.
   for (const screen of parts) {
     if (screen.kind !== "lcd") continue;
     const name = describe(screen, circuit);
@@ -894,46 +972,29 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     if (net(screen.ground) !== ground) {
       problems.push(`${name} has its GND on ${on(net(screen.ground))}: it goes on ground`);
     }
-    const gpios: Partial<Record<"SDA" | "SCL", number>> = {};
-    for (const [leg, role] of [
-      ["data", "SDA"],
-      ["clock", "SCL"],
-    ] as const) {
-      const node = net(screen[leg]);
-      const pins = pinsIn(node).filter((pin) => pin.kind === "gpio");
-      const [pin] = pins;
-      if (!pin || pin.gpio === undefined || pins.length !== 1 || node === ground) {
-        problems.push(`${name} has its ${role} on ${on(node)}: it goes straight to one GPIO`);
-        continue;
-      }
-      if ((terminals.get(node) ?? 0) !== 2) {
-        problems.push(
-          `${name} has something else on its ${role}: only its pin, ${pin.label}, goes there`,
-        );
-        continue;
-      }
-      if ((ANALOGUE_GPIOS as readonly number[]).includes(pin.gpio)) {
-        problems.push(
-          `${name} has its ${role} on ${pin.label}, which the ADC shares and which cannot take the 5 V its backpack pulls ${role} up to: put it on another I2C pin`,
-        );
-        continue;
-      }
-      if (i2cOf(pin.gpio).role !== role) {
-        problems.push(
-          `${name} has its ${role} on ${pin.label}, which is an I2C ${i2cOf(pin.gpio).role} pin: its ${role} goes on an ${role} pin, an ${role === "SDA" ? "even" : "odd"}-numbered GPIO, such as ${role === "SDA" ? "GP14" : "GP15"}`,
-        );
-        continue;
-      }
-      gpios[role] = pin.gpio;
+    problems.push(...i2cProblems(name, screen, true));
+  }
+
+  // A temperature and humidity sensor (ADR 0063): VDD on 3V3(OUT), GND on ground, and its SDA and
+  // SCL on one bus, held up by the Pico's own pull-ups, which MicroPython turns on.
+  for (const sensor of parts) {
+    if (sensor.kind !== "temperatureSensor") continue;
+    const name = describe(sensor, circuit);
+    const on = (node: string) =>
+      node === ground
+        ? "ground"
+        : pinsIn(node)
+            .map((pin) => pin.label)
+            .join(" and ") || "nothing";
+    if (net(sensor.power) !== power) {
+      problems.push(
+        `${name} has its VDD on ${on(net(sensor.power))}: it goes on ${POWER_LABEL}, the 3.3 V the Pico's pins work at`,
+      );
     }
-    if (gpios.SDA !== undefined && gpios.SCL !== undefined) {
-      const [data, clock] = [i2cOf(gpios.SDA), i2cOf(gpios.SCL)];
-      if (data.bus !== clock.bus) {
-        problems.push(
-          `${name} has its SDA on I2C${data.bus}'s GP${gpios.SDA} and its SCL on I2C${clock.bus}'s GP${gpios.SCL}: both go on one bus, such as GP${gpios.SDA} and GP${gpios.SDA + 1}`,
-        );
-      }
+    if (net(sensor.ground) !== ground) {
+      problems.push(`${name} has its GND on ${on(net(sensor.ground))}: it goes on ground`);
     }
+    problems.push(...i2cProblems(name, sensor, false));
   }
 
   // A DIP switch, each of its switches read by a pin of its own (ADR 0054): one leg straight on

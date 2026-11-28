@@ -1,5 +1,6 @@
 import type { LedColour } from "../circuit";
 import type { DiodeName } from "../diodes";
+import type { TemperatureSensorName } from "../temperature-sensors";
 import type { TransistorName } from "../transistors";
 import { PIN_EDGE_INSET_MM, PIN_PITCH_MM, PIN_TOP_INSET_MM, PINS_PER_SIDE } from "./geometry";
 
@@ -411,6 +412,18 @@ export type Part =
       readonly ground: Hole;
       readonly data: Hole;
       readonly clock: Hole;
+    }
+  /**
+   * A temperature and humidity sensor, standing up, its four legs side by side in one row (ADR 0063):
+   * VDD, SDA, GND and SCL, left to right, its grille towards row j. Its model is one ratsnest knows.
+   */
+  | {
+      readonly kind: "temperatureSensor";
+      readonly model: TemperatureSensorName;
+      readonly power: Hole;
+      readonly data: Hole;
+      readonly ground: Hole;
+      readonly clock: Hole;
     };
 
 /** The rows a button's legs can be in: across the channel, or on one half of the board. */
@@ -492,6 +505,8 @@ export function legsOf(part: Part): readonly Hole[] {
       return [part.power, part.output, part.ground];
     case "lcd":
       return [part.ground, part.power, part.data, part.clock];
+    case "temperatureSensor":
+      return [part.power, part.data, part.ground, part.clock];
   }
 }
 
