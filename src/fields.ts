@@ -25,6 +25,7 @@ import { fileNameOf, isAddress, isModuleFile } from "./libraries";
 import { isUsableGpio } from "./pins";
 import { pathOf } from "./read";
 import { resistorArrayCode } from "./resistor-arrays";
+import { TEMPERATURE_SENSOR_NAMES } from "./temperature-sensors";
 import { TRANSISTOR_NAMES } from "./transistors";
 
 /**
@@ -266,6 +267,7 @@ const PART_FIELDS: Readonly<Record<string, readonly string[]>> = {
   resistorArray: ["kind", "ohms", "resistors", "common"],
   pir: ["kind", "name", "power", "output", "ground"],
   lcd: ["kind", "name", "power", "ground", "data", "clock"],
+  temperatureSensor: ["kind", "model", "power", "data", "ground", "clock"],
 };
 
 /** The parts a circuit with a supply may hold: no buzzer, RGB LED or ring, which need a Pico. */
@@ -413,6 +415,10 @@ function partProblems(part: Record_, fields: Fields, ids: Ids, supplied: boolean
     case "lcd":
       fields.text("name");
       for (const leg of ["power", "ground", "data", "clock"]) fields.hole(leg);
+      return;
+    case "temperatureSensor":
+      fields.oneOf("model", TEMPERATURE_SENSOR_NAMES);
+      for (const leg of ["power", "data", "ground", "clock"]) fields.hole(leg);
       return;
     case "slidePotentiometer": {
       const ohms = fields.required("ohms", "a value in ohms");

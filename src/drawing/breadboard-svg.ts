@@ -5,6 +5,7 @@ import { widthOf } from "../fonts";
 import { isStanding, type Orientation, turned } from "../orientation";
 import { resistorArrayCode } from "../resistor-arrays";
 import { PIE_WEDGES, wedgePath } from "../rgb";
+import { TEMPERATURE_SENSORS } from "../temperature-sensors";
 import { TRANSISTORS, type TransistorLeg } from "../transistors";
 import {
   BREADBOARD_HEIGHT_MM,
@@ -214,6 +215,16 @@ export const LCD_TOKENS = {
   data: "wire-data",
 } as const;
 
+/**
+ * The colours of a temperature sensor's case, the slots of its grille, and its model and legs' names
+ * printed on it (ADR 0063).
+ */
+export const TEMPERATURE_SENSOR_TOKENS = {
+  body: "temperature-sensor",
+  grille: "temperature-sensor-grille",
+  ink: "temperature-sensor-ink",
+} as const;
+
 /** Every `--color-*` the drawing reads, so the token tests can hold them still. */
 export const BREADBOARD_TOKENS: readonly string[] = [
   ...Object.values(SUPPLY_TOKENS),
@@ -227,6 +238,7 @@ export const BREADBOARD_TOKENS: readonly string[] = [
   ...Object.values(BAR_GRAPH_TOKENS),
   ...Object.values(RESISTOR_ARRAY_TOKENS),
   ...Object.values(LCD_TOKENS),
+  ...Object.values(TEMPERATURE_SENSOR_TOKENS),
   "breadboard",
   "breadboard-edge",
   "breadboard-hole",
@@ -1069,6 +1081,7 @@ function placeTag(part: Lying, others: readonly Part[]): { at: Point; lines: num
       if (other.kind === "dipSwitch" && overlap(box, dipBoxOf(other))) return false;
       if (other.kind === "barGraph" && overlap(box, barGraphBoxOf(other))) return false;
       if (other.kind === "resistorArray" && overlap(box, resistorArrayBoxOf(other))) return false;
+      if (other.kind === "temperatureSensor" && overlap(box, sensorBoxOf(other))) return false;
       if (other.kind === "pir" || other.kind === "lcd") {
         const paths = other.kind === "pir" ? pirJumperPaths(other) : lcdJumperPaths(other);
         for (const path of paths) {
@@ -1602,6 +1615,156 @@ function drawTransistor(part: Extract<Part, { kind: "transistor" }>): string {
         ),
       )
       .join("")
+  );
+}
+
+/**
+ * A DHT20 temperature and humidity sensor, standing on its four legs and seen from the front, its
+ * grille towards the viewer (ADR 0063): a black case at its size, 12.5 mm wide and 15 mm tall, 1.5 mm
+ * above the board, its legs straight down to their holes a pitch apart. Its face is laid out upright
+ * at every quarter turn, as a whole: each leg's name beside the edge its legs leave by, in line with
+ * its leg, then its model, `DHT20`, and its grille of twenty slots, away from its legs. Every word is
+ * the same in every language.
+ */
+export const SENSOR_MM = {
+  width: 12.5,
+  height: 15,
+  lift: 1.5,
+  /** A slot of its grille, as it stands at 0°, and the gaps between slots. */
+  slot: { w: 1.75, h: 1.3, gap: 0.75 },
+  model: 1.3,
+  leg: 0.75,
+} as const;
+
+/** The box a temperature sensor's case stands over on the board's own drawing. */
+export function sensorBoxOf(part: Extract<Part, { kind: "temperatureSensor" }>): Box {
+  const xs = legsOf(part).map((hole) => holeCentre(hole).x);
+  const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const bottom = holeCentre(part.power).y - SENSOR_MM.lift;
+  return {
+    x: mid - SENSOR_MM.width / 2,
+    y: bottom - SENSOR_MM.height,
+    w: SENSOR_MM.width,
+    h: SENSOR_MM.height,
+  };
+}
+
+/** Where a point of the board lands in a frame upright on the page, turned about `about`. */
+function uprightPoint(point: Point, about: Point): Point {
+  const a = (turn * Math.PI) / 180;
+  const [dx, dy] = [point.x - about.x, point.y - about.y];
+  return {
+    x: about.x + dx * Math.cos(a) - dy * Math.sin(a),
+    y: about.y + dx * Math.sin(a) + dy * Math.cos(a),
+  };
+}
+
+function drawTemperatureSensor(part: Extract<Part, { kind: "temperatureSensor" }>): string {
+  const model = TEMPERATURE_SENSORS[part.model];
+  const box = sensorBoxOf(part);
+  const bottom = box.y + box.h;
+  const centre = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+  const lead = `stroke="${token("lead")}" stroke-width="0.45"`;
+  const ink = `fill="${token(TEMPERATURE_SENSOR_TOKENS.ink)}"`;
+  const legs = model.legs
+    .map((leg) => {
+      const at = holeCentre(part[leg]);
+      return line(at.x, at.y, at.x, bottom, lead) + legEnd(at.x, at.y);
+    })
+    .join("");
+
+  // The face, in a frame upright on the page: the case's box as the page shows it, and where each
+  // leg leaves it.
+  const across = turn % 180 !== 0;
+  const w = across ? box.h : box.w;
+  const h = across ? box.w : box.h;
+  const left = centre.x - w / 2;
+  const top = centre.y - h / 2;
+  const exits = model.legs.map((leg) =>
+    uprightPoint({ x: holeCentre(part[leg]).x, y: bottom }, centre),
+  );
+  const first = exits[0] ?? centre;
+  const side =
+    Math.abs(first.x - centre.x) > Math.abs(first.y - centre.y)
+      ? first.x < centre.x
+        ? "left"
+        : "right"
+      : first.y > centre.y
+        ? "bottom"
+        : "top";
+  const names = model.legs
+    .map((leg, k) => {
+      const exit = exits[k] ?? centre;
+      const at =
+        side === "bottom"
+          ? { x: exit.x, y: top + h - 0.75 }
+          : side === "top"
+            ? { x: exit.x, y: top + 0.75 }
+            : { x: side === "left" ? left + 1.35 : left + w - 1.35, y: exit.y };
+      return text(
+        at.x,
+        at.y,
+        model.names[leg],
+        `font-size="${SENSOR_MM.leg}" font-weight="800" ${ink}`,
+      );
+    })
+    .join("");
+  // The grille's slots stand as the case does: four across and five down at 0° and 180°, and the
+  // other way at 90° and 270°.
+  const { slot } = SENSOR_MM;
+  const [columns, rows, sw, sh] = across ? [5, 4, slot.h, slot.w] : [4, 5, slot.w, slot.h];
+  const grilleW = columns * sw + (columns - 1) * slot.gap;
+  const grilleH = rows * sh + (rows - 1) * slot.gap;
+  // Its model between its legs' names and its grille, or under its grille where the case lies across.
+  const [grille, print] =
+    side === "bottom"
+      ? [
+          { x: centre.x, y: top + 1.5 },
+          { x: centre.x, y: top + h - 2.55 },
+        ]
+      : side === "top"
+        ? [
+            { x: centre.x, y: top + 3.55 },
+            { x: centre.x, y: top + 2.55 },
+          ]
+        : (() => {
+            const mid = side === "left" ? left + 2.7 + (w - 2.7) / 2 : left + (w - 2.7) / 2;
+            return [
+              { x: mid, y: top + 0.9 },
+              { x: mid, y: top + 0.9 + grilleH + 1.25 },
+            ];
+          })();
+  const slots = Array.from({ length: columns * rows }, (_, k) =>
+    rect(
+      grille.x - grilleW / 2 + (k % columns) * (sw + slot.gap),
+      grille.y + Math.floor(k / columns) * (sh + slot.gap),
+      sw,
+      sh,
+      `rx="0.2" fill="${token(TEMPERATURE_SENSOR_TOKENS.grille)}"`,
+    ),
+  ).join("");
+  const face =
+    slots +
+    text(print.x, print.y, part.model, `font-size="${SENSOR_MM.model}" font-weight="900" ${ink}`) +
+    names;
+  return (
+    legs +
+    rect(
+      box.x,
+      box.y,
+      box.w,
+      box.h,
+      `rx="0.6" fill="${token(TEMPERATURE_SENSOR_TOKENS.body)}" stroke="${token("shade")}" stroke-opacity="0.35" stroke-width="0.16"`,
+    ) +
+    // Its top edge catches the light, as a moulded case's does.
+    rect(
+      box.x + 0.6,
+      box.y + 0.35,
+      box.w - 1.2,
+      0.4,
+      `rx="0.2" fill="${token("shine")}" fill-opacity="0.18"`,
+    ) +
+    (turn === 0 ? face : `<g${upright(centre.x, centre.y)}>${face}</g>`)
   );
 }
 
@@ -2776,6 +2939,8 @@ function standingBoxOf(part: Part): Box | undefined {
       return slideBoxOf(part);
     case "resistorArray":
       return resistorArrayBoxOf(part);
+    case "temperatureSensor":
+      return sensorBoxOf(part);
     case "led": {
       const a = holeCentre(part.anode);
       const mid = (a.x + holeCentre(part.cathode).x) / 2;
@@ -3150,6 +3315,9 @@ function drawPart(
       break;
     case "lcd":
       body = drawLcd(part);
+      break;
+    case "temperatureSensor":
+      body = drawTemperatureSensor(part);
       break;
   }
   const label =

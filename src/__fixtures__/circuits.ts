@@ -46,6 +46,7 @@ export const FIXTURE_IDS = [
   "motion-sensor-and-light",
   "screen-on-i2c",
   "bar-graph-through-a-resistor-array",
+  "sensor-on-i2c",
 ] as const;
 
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -1134,6 +1135,59 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
       script:
         "from machine import Pin\nfrom time import sleep\n\nsegments = [Pin(15, Pin.OUT), Pin(14, Pin.OUT)]\n\nwhile True:\n    for segment in segments:\n        segment.toggle()\n        sleep(0.5)",
       test: "The bar graph's two segments light and go out in turn.",
+    },
+  },
+  "sensor-on-i2c": {
+    circuit: {
+      name: "A temperature sensor on I2C",
+      description:
+        "A DHT20 temperature and humidity sensor in the board, read over I2C1 on GP14 and GP15, its power from 3V3.",
+      credit: CREDIT,
+      leds: [],
+      buttons: [],
+      buzzers: [],
+    },
+    layout: {
+      steps: [
+        {
+          title: "Bring 3V3 past the Pico's end",
+          parts: [
+            { kind: "wire", from: "b6", to: "b22", role: "power" },
+            { kind: "wire", from: "e22", to: "f22", role: "power" },
+          ],
+        },
+        {
+          title: "Connect the bottom − rail to ground",
+          parts: [{ kind: "wire", from: "j19", to: "bottom-19", role: "ground" }],
+        },
+        {
+          title: "DHT20 on GP14 and GP15",
+          parts: [
+            {
+              kind: "temperatureSensor",
+              model: "DHT20",
+              power: "f24",
+              data: "f25",
+              ground: "f26",
+              clock: "f27",
+            },
+            { kind: "wire", from: "h22", to: "h24", role: "power" },
+            { kind: "wire", from: "j20", to: "j25", role: "signal" },
+            { kind: "wire", from: "j26", to: "bottom-26", role: "ground" },
+            { kind: "wire", from: "i21", to: "i27", role: "signal" },
+          ],
+        },
+      ],
+      script:
+        "from machine import I2C, Pin\nfrom dht20 import DHT20\n\ni2c = I2C(1, sda=Pin(14), scl=Pin(15))\nsensor = DHT20(i2c)\nprint(sensor.measure()['t'])",
+      libraries: [
+        {
+          name: "pico-dht20",
+          url: "https://github.com/flrrth/pico-dht20",
+          files: ["https://raw.githubusercontent.com/flrrth/pico-dht20/main/dht20/dht20.py"],
+        },
+      ],
+      test: "Thonny's shell shows the temperature.",
     },
   },
 };

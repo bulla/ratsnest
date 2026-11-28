@@ -524,6 +524,90 @@ describe("a character LCD beside the board, through its I2C backpack (ADR 0060)"
   });
 });
 
+describe("a DHT20 temperature sensor in the board, on I2C (ADR 0063)", () => {
+  const SENSOR = FIXTURES["sensor-on-i2c"].circuit;
+  const LAYOUT = FIXTURES["sensor-on-i2c"].layout;
+  const isSensor = (part: Part) => part.kind === "temperatureSensor";
+  const sensor = LAYOUT.steps.flatMap((step) => [...step.parts]).find(isSensor);
+  if (sensor?.kind !== "temperatureSensor") {
+    throw new Error("The temperature sensor's test circuit has no sensor");
+  }
+  const isWire = (from: string) => (part: Part) => part.kind === "wire" && part.from === from;
+  const without = (...froms: string[]) =>
+    edited(LAYOUT, (parts) => parts.filter((part) => !froms.some((from) => isWire(from)(part))));
+
+  it("takes 3V3, ground and I2C1's SDA and SCL, GP14 and GP15, its legs in row f", () => {
+    expect(sensor).toEqual({
+      kind: "temperatureSensor",
+      model: "DHT20",
+      power: "f24",
+      data: "f25",
+      ground: "f26",
+      clock: "f27",
+    });
+    expect(wiringProblems(SENSOR, LAYOUT)).toEqual([]);
+  });
+
+  it("finds it without 3V3, or its GND off ground", () => {
+    expect(wiringProblems(SENSOR, without("h22"))).toContain(
+      "the DHT20 with its VDD leg in f24 has its VDD on nothing: it goes on 3V3(OUT), the 3.3 V the Pico's pins work at",
+    );
+    expect(wiringProblems(SENSOR, without("j26"))).toContain(
+      "the DHT20 with its VDD leg in f24 has its GND on nothing: it goes on ground",
+    );
+  });
+
+  it("finds its SDA and SCL swapped, each on the other's pin", () => {
+    const swapped = edited(LAYOUT, (parts) => [
+      ...parts.filter((part) => !isWire("j20")(part) && !isWire("i21")(part)),
+      { kind: "wire", from: "j21", to: "j25", role: "signal" },
+      { kind: "wire", from: "i20", to: "i27", role: "signal" },
+    ]);
+    expect(wiringProblems(SENSOR, swapped)).toEqual([
+      "the DHT20 with its VDD leg in f24 has its SDA on GP15, which is an I2C SCL pin: its SDA goes on an SDA pin, an even-numbered GPIO, such as GP14",
+      "the DHT20 with its VDD leg in f24 has its SCL on GP14, which is an I2C SDA pin: its SCL goes on an SCL pin, an odd-numbered GPIO, such as GP15",
+    ]);
+  });
+
+  it("takes the pins the ADC shares, since nothing pulls them above 3.3 V", () => {
+    // GP26 and GP27, pins 31 and 32, are I2C1's SDA and SCL: brought past the Pico and across the
+    // channel, under the sensor.
+    const adc = edited(LAYOUT, (parts) => [
+      ...parts.filter((part) => !isWire("j20")(part) && !isWire("i21")(part)),
+      { kind: "wire", from: "a11", to: "a25", role: "signal" },
+      { kind: "wire", from: "e25", to: "g25", role: "signal" },
+      { kind: "wire", from: "a10", to: "a27", role: "signal" },
+      { kind: "wire", from: "e27", to: "g27", role: "signal" },
+    ]);
+    expect(wiringProblems(SENSOR, adc)).toEqual([]);
+  });
+
+  it("finds something else on its SDA, as a second part on the bus would be", () => {
+    const shared = edited(LAYOUT, (parts) => [
+      ...parts,
+      { kind: "resistor", ohms: 4700, from: "g25", to: "g29" },
+    ]);
+    expect(wiringProblems(SENSOR, shared)).toContain(
+      "the DHT20 with its VDD leg in f24 has something else on its SDA: only its pin, GP14, goes there",
+    );
+  });
+
+  it("finds it turned round, its legs in the wrong order", () => {
+    const turned = edited(LAYOUT, (parts) =>
+      replace(parts, isSensor, {
+        ...sensor,
+        power: "f27",
+        data: "f26",
+        ground: "f25",
+        clock: "f24",
+      }),
+    );
+    expect(wiringProblems(SENSOR, turned)).toEqual([
+      "the DHT20 with its VDD leg in f27 needs its legs side by side in one row: VDD, SDA, GND, SCL, left to right, its grille towards row j",
+    ]);
+  });
+});
+
 describe("a jumper that arches over the board (scratchpi's ADR 0166)", () => {
   const FOUR = FIXTURES["d-pad"].circuit;
   const arches = (layout: Layout) =>

@@ -42,6 +42,8 @@ import {
   RESISTOR_ARRAY_MM,
   resistorArrayBoxOf,
   resistorBands,
+  SENSOR_MM,
+  sensorBoxOf,
   tagOf,
   wirePath,
 } from "./breadboard-svg";
@@ -716,6 +718,69 @@ describe("a slide potentiometer, lying across both breadboards (ADR 0053)", () =
     expect(covered).not.toContain("2:e9");
     expect(covered).not.toContain("b8");
     expect(covered).not.toContain("b12");
+  });
+});
+
+describe("a DHT20 temperature sensor standing in the board (ADR 0063)", () => {
+  const parts = FIXTURES["sensor-on-i2c"].layout.steps.flatMap((step) => [...step.parts]);
+  const sensor = parts.find((part) => part.kind === "temperatureSensor");
+  if (sensor?.kind !== "temperatureSensor") throw new Error("The sensor's test circuit has none");
+  const drawn = (orientation: 0 | 90 | 180 | 270) =>
+    drawBreadboard({
+      orientation,
+      parts: [{ part: sensor, group: "step-1" }],
+      tags: [],
+      ledColour: () => "red",
+      buttonColour: () => "red",
+      title: "A temperature sensor",
+      description: "A temperature sensor.",
+    });
+
+  it("stands over the rows above its legs, at its size, centred on them", () => {
+    const box = sensorBoxOf(sensor);
+    expect(box.w).toBe(SENSOR_MM.width);
+    expect(box.h).toBe(SENSOR_MM.height);
+    expect(box.x + box.w / 2).toBeCloseTo(
+      (holeCentre(sensor.power).x + holeCentre(sensor.clock).x) / 2,
+      6,
+    );
+    expect(box.y + box.h).toBeCloseTo(rowY("f") - SENSOR_MM.lift, 6);
+    // Over the channel and rows e to b, and short of row a.
+    expect(box.y).toBeLessThan(rowY("b"));
+    expect(box.y).toBeGreaterThan(rowY("a"));
+  });
+
+  it("lays its face out upright at every quarter turn, every word and slot inside its case", () => {
+    const box = sensorBoxOf(sensor);
+    const centre = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+    for (const turn of [0, 90, 180, 270] as const) {
+      const svg = drawn(turn);
+      const part = svg.slice(svg.indexOf('data-kind="temperatureSensor"'));
+      const face =
+        turn === 0
+          ? part
+          : part.slice(part.indexOf(`<g transform="rotate(${-turn} `), part.indexOf("</g></g>"));
+      const across = turn % 180 !== 0;
+      const [w, h] = across ? [box.h, box.w] : [box.w, box.h];
+      const inside = (x: number, y: number) =>
+        x > centre.x - w / 2 &&
+        x < centre.x + w / 2 &&
+        y > centre.y - h / 2 &&
+        y < centre.y + h / 2;
+      const words = [...face.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]+)<\/text>/g)];
+      expect(words.map((m) => m[3])).toEqual(["DHT20", "VDD", "SDA", "GND", "SCL"]);
+      for (const [, x, y] of words) expect(inside(Number(x), Number(y))).toBe(true);
+      const slots = [
+        ...face.matchAll(
+          /<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="0.2" fill="var\(--color-temperature-sensor-grille\)"/g,
+        ),
+      ];
+      expect(slots).toHaveLength(20);
+      for (const [, x, y, sw, sh] of slots) {
+        expect(inside(Number(x), Number(y))).toBe(true);
+        expect(inside(Number(x) + Number(sw), Number(y) + Number(sh))).toBe(true);
+      }
+    }
   });
 });
 

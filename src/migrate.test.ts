@@ -34,6 +34,7 @@ const BORN_IN_FORMAT_2 = [
   "level-meter.ts",
   "motion-light.ts",
   "one-light-or-the-other.ts",
+  "thermometer.ts",
   "transistor-switch.ts",
   "two-buttons-three-lights.ts",
 ];

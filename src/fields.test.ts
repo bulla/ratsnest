@@ -558,6 +558,19 @@ describe("a circuit with a supply (ADR 0032)", () => {
       }),
     );
     expect(said(lcd)[0]).toStartWith("steps[0].parts[4].kind is `lcd`, which needs a Pico");
+    const thermometer = supplied((data) =>
+      (step(data, 0).parts as unknown[]).push({
+        kind: "temperatureSensor",
+        model: "DHT20",
+        power: "a13",
+        data: "a14",
+        ground: "a15",
+        clock: "a16",
+      }),
+    );
+    expect(said(thermometer)[0]).toStartWith(
+      "steps[0].parts[4].kind is `temperatureSensor`, which needs a Pico",
+    );
     const libraries = supplied((data) => (data.libraries = []));
     expect(said(libraries)).toContain(
       "libraries is not a field of a circuit with a supply: it has no script to need a library (ADR 0032)",
@@ -709,6 +722,24 @@ describe("a character LCD (ADR 0060)", () => {
     ]);
     expect(said(screen((data) => (part(data, 2, 0).sda = "j20")))).toEqual([
       "steps[2].parts[0].sda is not a field of a lcd: it has `kind`, `name`, `power`, `ground`, `data` or `clock`",
+    ]);
+  });
+});
+
+describe("a temperature sensor (ADR 0063)", () => {
+  const sensor = (change: (data: Record<string, unknown>) => void) =>
+    changed(change, "sensor-on-i2c");
+
+  it("is a model ratsnest knows, placed by its four legs' holes", () => {
+    expect(said(sensor(() => {}))).toEqual([]);
+    expect(said(sensor((data) => (part(data, 2, 0).model = "DHT22")))).toEqual([
+      "steps[2].parts[0].model is not one of `DHT20`",
+    ]);
+    expect(said(sensor((data) => delete part(data, 2, 0).clock))).toEqual([
+      "steps[2].parts[0] has no `clock`, a hole",
+    ]);
+    expect(said(sensor((data) => (part(data, 2, 0).name = { en: "sensor" })))).toEqual([
+      "steps[2].parts[0].name is not a field of a temperatureSensor: it has `kind`, `model`, `power`, `data`, `ground` or `clock`",
     ]);
   });
 });

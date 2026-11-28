@@ -349,6 +349,30 @@ export interface LcdPart {
   readonly clock: Hole;
 }
 
+/**
+ * A temperature and humidity sensor ratsnest knows, by its model (ADR 0039, ADR 0063): `DHT20`, also
+ * sold as an AHT20, whose legs are VDD, SDA, GND and SCL, left to right, with its grille towards you.
+ */
+export type TemperatureSensorModel = "DHT20";
+
+/**
+ * A temperature and humidity sensor, standing up, its four legs side by side in one row (ADR 0063):
+ * VDD, SDA, GND and SCL, left to right, so that its grille is towards row j. It takes 3.3 V from
+ * 3V3(OUT), and its SDA and SCL go each on a GPIO of their own, one of the Pico's I2C pairs.
+ */
+export interface TemperatureSensorPart {
+  readonly kind: "temperatureSensor";
+  readonly model: TemperatureSensorModel;
+  /** Its VDD leg: 3V3(OUT). */
+  readonly power: Hole;
+  /** Its SDA leg: an I2C bus's SDA pin, GP14 on I2C1 for one. */
+  readonly data: Hole;
+  /** Its GND leg: ground. */
+  readonly ground: Hole;
+  /** Its SCL leg: the same bus's SCL pin, GP15 on I2C1 for one. */
+  readonly clock: Hole;
+}
+
 /** Anything plugged into the breadboard. */
 export type Part =
   | Wire
@@ -368,7 +392,8 @@ export type Part =
   | BarGraphPart
   | ResistorArrayPart
   | PirPart
-  | LcdPart;
+  | LcdPart
+  | TemperatureSensorPart;
 
 /**
  * One step of building the circuit: a title, perhaps a note, and the parts it places. Neither the

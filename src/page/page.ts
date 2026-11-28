@@ -39,6 +39,7 @@ import {
 } from "../netlist";
 import { isStanding, type Orientation } from "../orientation";
 import { resistorArrayCode } from "../resistor-arrays";
+import { TEMPERATURE_SENSORS, type TemperatureSensorName } from "../temperature-sensors";
 import { DEFAULT_THEME, type Theme } from "../theme";
 import { TRANSISTORS, type TransistorName } from "../transistors";
 import { ENGLISH_PAGE, FRENCH_PAGE, type PageWords, type Place, RUSSIAN_PAGE } from "./words";
@@ -229,6 +230,14 @@ function sentenceOf(part: Part, names: Names, words: PageWords): string {
       );
     case "diode":
       return words.diode(part.model, at(part.anode), at(part.cathode));
+    case "temperatureSensor":
+      return words.temperatureSensor(
+        part.model,
+        at(part.power),
+        at(part.data),
+        at(part.ground),
+        at(part.clock),
+      );
     case "ceramic":
       return words.ceramic(
         words.nanofarads(part.nanofarads),
@@ -331,7 +340,7 @@ const isComponent = (part: Part) =>
  * potentiometer and a DIP switch, which the reader slides (ADR 0052 to ADR 0054), and a bar graph,
  * whose segments the reader watches light (ADR 0058). A motion sensor, which the reader moves in
  * front of, and an LCD, which the reader reads, are components, named as every part outside the board
- * is (ADR 0057).
+ * is (ADR 0057). A temperature sensor is picked out too, since the reader warms it (ADR 0063).
  */
 const isTested = (part: Part) =>
   isComponent(part) ||
@@ -339,7 +348,8 @@ const isTested = (part: Part) =>
   part.kind === "slideSwitch" ||
   part.kind === "slidePotentiometer" ||
   part.kind === "dipSwitch" ||
-  part.kind === "barGraph";
+  part.kind === "barGraph" ||
+  part.kind === "temperatureSensor";
 
 /** The steps' groups: `step-1` for the first of the layout's own, after the Pico. */
 const stepGroup = (index: number) => `step-${index + 1}`;
@@ -524,6 +534,13 @@ function partsListHtml(
     const count = parts.filter((p) => p.kind === "diode" && p.model === model).length;
     items.push([count, words.listDiode(model, DIODES[model].use, count)]);
   }
+  for (const model of temperatureSensorModelsOf(parts)) {
+    const count = parts.filter((p) => p.kind === "temperatureSensor" && p.model === model).length;
+    items.push([
+      count,
+      words.listTemperatureSensor(model, TEMPERATURE_SENSORS[model].alias, count),
+    ]);
+  }
   for (const arch of [false, true]) {
     for (const role of ["ground", "power", "signal"] as const) {
       const count = parts.filter(
@@ -564,6 +581,14 @@ const diodeModelsOf = (parts: readonly Part[]): DiodeName[] => [
   ...new Set(parts.flatMap((p) => (p.kind === "diode" ? [p.model] : []))),
 ];
 
+/** The models of the temperature sensors a circuit has, each once, in the order the steps place them. */
+const temperatureSensorModelsOf = (parts: readonly Part[]): TemperatureSensorName[] => [
+  ...new Set(parts.flatMap((p) => (p.kind === "temperatureSensor" ? [p.model] : []))),
+];
+
+/** An I2C address as a script writes it, `0x38`. */
+const hex = (address: number) => `0x${address.toString(16).toUpperCase().padStart(2, "0")}`;
+
 function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWords): string {
   const notes: string[] = [];
   const models = transistorModelsOf(parts);
@@ -596,6 +621,16 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
     notes.push(words.slidePotentiometerWiper(ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`)));
   }
   if (parts.some((p) => p.kind === "dipSwitch")) notes.push(words.dipPullUp);
+  for (const model of temperatureSensorModelsOf(parts)) {
+    const sensor = TEMPERATURE_SENSORS[model];
+    notes.push(
+      words.temperatureSensorPins(
+        model,
+        sensor.legs.map((leg) => sensor.names[leg]),
+        hex(sensor.address),
+      ),
+    );
+  }
   if (parts.some((p) => p.kind === "barGraph")) {
     notes.push(words.barGraphPolarity);
     if (!parts.some((p) => p.kind === "led")) {

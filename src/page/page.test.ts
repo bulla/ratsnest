@@ -512,6 +512,44 @@ describe("a screen's page, the LCD beside the board (ADR 0060, ADR 0061)", () =>
   });
 });
 
+describe("a temperature sensor's page, the DHT20 in the board (ADR 0063)", () => {
+  const ID = "sensor-on-i2c";
+
+  it("says where each of its legs goes, its grille towards row j", () => {
+    expect(steps(page(ID))).toContain(
+      'A DHT20 temperature and humidity sensor, its grille towards row <span class="hole">j</span>: its VDD leg in <span class="hole">f24</span>, its SDA leg in <span class="hole">f25</span>, its GND leg in <span class="hole">f26</span> and its SCL leg in <span class="hole">f27</span>.',
+    );
+  });
+
+  it("lists the sensor, and says its legs' order and its address", () => {
+    const html = page(ID);
+    expect(html).toContain(
+      '<span class="count">1</span><span>DHT20 temperature and humidity sensor, also sold as AHT20: four legs 2.54 mm apart, as a breadboard\'s holes are.</span>',
+    );
+    expect(words(html)).toContain(
+      "With its grille towards you and its legs down, a DHT20's legs are VDD, SDA, GND and SCL, left to right. Its address on the I2C bus is 0x38.",
+    );
+  });
+
+  it("prints its model and its legs' names on it, and is picked out by the test", () => {
+    const html = page(ID);
+    for (const printed of ["DHT20", "VDD", "SDA", "GND", "SCL"]) {
+      expect(html).toContain(`>${printed}</text>`);
+    }
+    expect(html).toContain('data-g="step-3 test" data-kind="temperatureSensor">');
+  });
+
+  it("says it in French and Russian", () => {
+    expect(words(steps(frenchPage(ID)))).toContain(
+      "Un capteur de température et d’humidité DHT20, sa grille vers la rangée j",
+    );
+    const { circuit, layout } = FIXTURES[ID];
+    expect(words(wiringPage(circuit, layout, FILES, { language: "ru" }))).toContain(
+      "Датчик температуры и влажности DHT20, решёткой к ряду j",
+    );
+  });
+});
+
 describe("a library the script needs, above the script (ADR 0062)", () => {
   const ID = "screen-on-i2c";
 
@@ -543,7 +581,7 @@ describe("a library the script needs, above the script (ADR 0062)", () => {
 
   it("is on no page whose circuit names none, and no link leaves any other page", () => {
     for (const id of FIXTURE_IDS) {
-      if (id === ID) continue;
+      if (FIXTURES[id].layout.libraries) continue;
       expect(page(id)).not.toContain('class="library"');
       expect(page(id)).not.toContain("<a href=");
     }

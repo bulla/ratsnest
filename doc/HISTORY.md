@@ -457,6 +457,27 @@ script's library, which the Pico does not carry, is named in the circuit and lin
 - [x] `examples/counting-screen.ts`, in English and French, and a test circuit with a variant for
       every rule it is refused by
 
+### M24: the DHT20 temperature and humidity sensor
+
+M24 is done: from a tutorial the owner chose, a DHT20 standing in the board by its four legs, read
+over I2C on the tutorial's own pins, GP14 and GP15, with 3V3 for its power, and its script's library
+linked from the page (ADR 0063).
+
+- [x] The design, worked out alone (ADR 0063): a model from a closed list, as a transistor is, its legs
+      VDD, SDA, GND and SCL left to right with its grille towards row j
+- [x] The format: `{ kind: "temperatureSensor", model, power, data, ground, clock }`, read and
+      checked field by field, refused in a circuit with a supply
+- [x] The wiring check's rule: VDD on 3V3(OUT), GND on ground, its legs side by side in its model's
+      order, and SDA and SCL held as the LCD's are, the rule now shared, but for the ADC's pins, which
+      it may use
+- [x] The drawing: the DHT20 at its size, its face, the grille, its model and its legs' names, laid
+      out upright as a whole at every quarter turn; its three colours in `tokens.css`, its print held
+      to 4.5:1
+- [x] The page's words in English, French and Russian: the step's sentence, the parts list's line,
+      the note on its legs' order and its address, and the test step picking it out
+- [x] `examples/thermometer.ts`, in English and French, through the library as it is now, and a test
+      circuit with a variant for every rule it is refused by
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -851,3 +872,12 @@ script's library, which the Pico does not carry, is named in the circuit and lin
   so that none crosses over the board; they cross by its end instead, as on the bench. The owner
   asked for the library to be linked as the tutorial links it, which a circuit's words cannot do,
   so it became a field of its own, the first that sends a reader off the page.
+- 2026-11-28: M24, the DHT20 temperature and humidity sensor, worked out alone (ADR 0063), after a
+  tutorial the owner chose. Its library's author changed it after the tutorial copied it: it takes no
+  address now, and measures with `measure()`, so the example's script follows the file the page
+  links, not the tutorial's copy. MicroPython's own source was read to be sure the Pico's pull-ups
+  are on for I2C, which is why the circuit has no resistor. Its words, set upright each about its own
+  point as every other part's are, fell over its grille at 90°, so its face is laid out as a whole for
+  each quarter turn, the legs' names along the side its legs leave by. The tutorial keeps the LED ring
+  from the day before and lights it by the temperature; the example leaves the ring out, as the
+  screen's left out what its tutorial kept.
