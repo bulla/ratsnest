@@ -134,6 +134,15 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   grille, its model and its legs' names laid out upright at every quarter turn, says where its legs
   go, lists it, and notes its legs' order and its address. `examples/thermometer.ts` prints the
   temperature and the humidity from it, on GP14 and GP15, through the library it links.
+- Two light sensors, in a circuit on a Pico: a light-dependent resistor,
+  `{ kind: "lightDependentResistor", from, to }`, either way round, and a phototransistor,
+  `{ kind: "phototransistor", collector, emitter }`, each with its legs in one row, one hole apart.
+  `rnest check` holds one leg on 3V3(OUT), a phototransistor's collector, and the other straight on
+  an analogue pin, GP26, GP27 or GP28, with one resistor of 1 kΩ to 100 kΩ from that pin to ground
+  and nothing else on it, and refuses a phototransistor in backwards. The page draws each standing,
+  the resistor's pale disc with its track and the phototransistor's clear case with its chip, says
+  where their legs go, lists them, and notes how each makes a voltage the pin reads.
+  `examples/light-sensor.ts` and `examples/phototransistor-sensor.ts` print the light on GP27.
 
 ## [0.2.0] - 2026-11-23
 

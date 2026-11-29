@@ -550,6 +550,51 @@ describe("a temperature sensor's page, the DHT20 in the board (ADR 0063)", () =>
   });
 });
 
+describe("a light sensor's page, read on an analogue pin (ADR 0064, ADR 0065)", () => {
+  it("says where a light-dependent resistor's legs go, either way round, and lists it", () => {
+    const html = page("light-dependent-resistor-read");
+    expect(steps(html)).toContain(
+      'A light-dependent resistor, either way round: one leg in <span class="hole">e24</span> and the other in <span class="hole">e25</span>.',
+    );
+    expect(html).toContain(
+      '<span class="count">1</span><span>Light-dependent resistor (LDR), also called a photoresistor.</span>',
+    );
+    expect(words(html)).toContain("A light-dependent resistor goes in either way round.");
+    expect(words(html)).toContain("Any resistor from 1 kΩ to 100 kΩ works with the sensor.");
+    expect(html).toContain('data-g="step-3 test" data-kind="lightDependentResistor">');
+  });
+
+  it("says which of a phototransistor's legs is which, and lists it", () => {
+    const html = page("phototransistor-read");
+    expect(steps(html)).toContain(
+      'A phototransistor: its longer leg, the collector, in <span class="hole">e24</span>, and its shorter leg, the emitter, in <span class="hole">e25</span>.',
+    );
+    expect(html).toContain(
+      '<span class="count">1</span><span>Phototransistor in a clear 5 mm case, flat on top, a dark chip inside.</span>',
+    );
+    expect(words(html)).toContain(
+      "A phototransistor's longer leg is its collector, which goes towards 3V3(OUT)",
+    );
+    expect(html).toContain('data-g="step-3 test" data-kind="phototransistor">');
+  });
+
+  it("says it in French and Russian", () => {
+    expect(words(steps(frenchPage("light-dependent-resistor-read")))).toContain(
+      "Une photorésistance, dans un sens ou dans l’autre",
+    );
+    expect(words(steps(frenchPage("phototransistor-read")))).toContain(
+      "sa patte la plus longue, le collecteur, en e24, et sa patte la plus courte, l’émetteur, en e25",
+    );
+    for (const [id, said] of [
+      ["light-dependent-resistor-read", "Фоторезистор, любой стороной"],
+      ["phototransistor-read", "Фототранзистор: длинная ножка, коллектор"],
+    ] as const) {
+      const { circuit, layout } = FIXTURES[id];
+      expect(words(wiringPage(circuit, layout, FILES, { language: "ru" }))).toContain(said);
+    }
+  });
+});
+
 describe("a library the script needs, above the script (ADR 0062)", () => {
   const ID = "screen-on-i2c";
 

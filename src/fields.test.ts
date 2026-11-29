@@ -571,6 +571,26 @@ describe("a circuit with a supply (ADR 0032)", () => {
     expect(said(thermometer)[0]).toStartWith(
       "steps[0].parts[4].kind is `temperatureSensor`, which needs a Pico",
     );
+    const ldr = supplied((data) =>
+      (step(data, 0).parts as unknown[]).push({
+        kind: "lightDependentResistor",
+        from: "a13",
+        to: "a14",
+      }),
+    );
+    expect(said(ldr)[0]).toStartWith(
+      "steps[0].parts[4].kind is `lightDependentResistor`, which needs a Pico",
+    );
+    const phototransistor = supplied((data) =>
+      (step(data, 0).parts as unknown[]).push({
+        kind: "phototransistor",
+        collector: "a13",
+        emitter: "a14",
+      }),
+    );
+    expect(said(phototransistor)[0]).toStartWith(
+      "steps[0].parts[4].kind is `phototransistor`, which needs a Pico",
+    );
     const libraries = supplied((data) => (data.libraries = []));
     expect(said(libraries)).toContain(
       "libraries is not a field of a circuit with a supply: it has no script to need a library (ADR 0032)",
@@ -740,6 +760,29 @@ describe("a temperature sensor (ADR 0063)", () => {
     ]);
     expect(said(sensor((data) => (part(data, 2, 0).name = { en: "sensor" })))).toEqual([
       "steps[2].parts[0].name is not a field of a temperatureSensor: it has `kind`, `model`, `power`, `data`, `ground` or `clock`",
+    ]);
+  });
+});
+
+describe("a light sensor (ADR 0064, ADR 0065)", () => {
+  it("is placed by its two legs' holes, and has no model or value", () => {
+    const ldr = (change: (data: Record<string, unknown>) => void) =>
+      changed(change, "light-dependent-resistor-read");
+    expect(said(ldr(() => {}))).toEqual([]);
+    expect(said(ldr((data) => delete part(data, 2, 0).to))).toEqual([
+      "steps[2].parts[0] has no `to`, a hole",
+    ]);
+    expect(said(ldr((data) => (part(data, 2, 0).ohms = 10000)))).toEqual([
+      "steps[2].parts[0].ohms is not a field of a lightDependentResistor: it has `kind`, `from` or `to`",
+    ]);
+    const pt = (change: (data: Record<string, unknown>) => void) =>
+      changed(change, "phototransistor-read");
+    expect(said(pt(() => {}))).toEqual([]);
+    expect(said(pt((data) => delete part(data, 2, 0).emitter))).toEqual([
+      "steps[2].parts[0] has no `emitter`, a hole",
+    ]);
+    expect(said(pt((data) => (part(data, 2, 0).base = "e26")))).toEqual([
+      "steps[2].parts[0].base is not a field of a phototransistor: it has `kind`, `collector` or `emitter`",
     ]);
   });
 });

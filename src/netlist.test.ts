@@ -608,6 +608,93 @@ describe("a DHT20 temperature sensor in the board, on I2C (ADR 0063)", () => {
   });
 });
 
+describe("a light sensor, read on an analogue pin (ADR 0064, ADR 0065)", () => {
+  const LDR = FIXTURES["light-dependent-resistor-read"];
+  const PT = FIXTURES["phototransistor-read"];
+  const isLdr = (part: Part) => part.kind === "lightDependentResistor";
+  const isPt = (part: Part) => part.kind === "phototransistor";
+  const isWire = (from: string) => (part: Part) => part.kind === "wire" && part.from === from;
+  const isResistor = (part: Part) => part.kind === "resistor";
+  const LDR_NAME = "the light-dependent resistor with its legs in e24 and e25";
+  const PT_NAME = "the phototransistor with its collector in e24";
+
+  it("takes 3V3(OUT) on one leg and GP27 on the other, through 10 kΩ to ground", () => {
+    expect(wiringProblems(LDR.circuit, LDR.layout)).toEqual([]);
+    expect(wiringProblems(PT.circuit, PT.layout)).toEqual([]);
+  });
+
+  it("takes a light-dependent resistor either way round", () => {
+    const turned = edited(LDR.layout, (parts) =>
+      replace(parts, isLdr, { kind: "lightDependentResistor", from: "e25", to: "e24" }),
+    );
+    expect(wiringProblems(LDR.circuit, turned)).toEqual([]);
+  });
+
+  it("finds a phototransistor in backwards, its emitter on 3V3(OUT)", () => {
+    const turned = edited(PT.layout, (parts) =>
+      replace(parts, isPt, { kind: "phototransistor", collector: "e25", emitter: "e24" }),
+    );
+    expect(wiringProblems(PT.circuit, turned)).toEqual([
+      "the phototransistor with its collector in e25 is in backwards: its collector, the longer leg, goes on 3V3(OUT), and its emitter, the shorter one, on an analogue pin",
+    ]);
+  });
+
+  it("finds it without 3V3(OUT)", () => {
+    const off = edited(LDR.layout, (parts) => parts.filter((part) => !isWire("a6")(part)));
+    expect(wiringProblems(LDR.circuit, off)).toContain(
+      `${LDR_NAME} has neither leg on 3V3(OUT): one goes there, and the other on an analogue pin, GP26, GP27 or GP28`,
+    );
+    const unpowered = edited(PT.layout, (parts) => parts.filter((part) => !isWire("a6")(part)));
+    expect(wiringProblems(PT.circuit, unpowered)).toContain(
+      `${PT_NAME} has its collector on nothing: it goes on 3V3(OUT), and its emitter on an analogue pin, GP26, GP27 or GP28`,
+    );
+  });
+
+  it("finds it on a pin that reads no voltage", () => {
+    // GP22, pin 29, is c13.
+    const digital = edited(LDR.layout, (parts) => [
+      ...parts.filter((part) => !isWire("b10")(part)),
+      { kind: "wire", from: "b13", to: "b25", role: "signal" },
+    ]);
+    expect(wiringProblems(LDR.circuit, digital)).toContain(
+      `${LDR_NAME} has its other leg on GP22, which reads no voltage: an analogue pin, GP26, GP27 or GP28, does`,
+    );
+  });
+
+  it("finds it with no resistor to ground, or one outside 1 kΩ to 100 kΩ", () => {
+    const none = edited(PT.layout, (parts) => parts.filter((part) => !isResistor(part)));
+    expect(wiringProblems(PT.circuit, none)).toEqual([
+      `${PT_NAME} needs one resistor from GP27 to ground, not 0: with it, the sensor makes a voltage the pin reads`,
+    ]);
+    const small = edited(PT.layout, (parts) =>
+      replace(parts, isResistor, { kind: "resistor", ohms: 330, from: "a25", to: "top-25" }),
+    );
+    expect(wiringProblems(PT.circuit, small)).toEqual([
+      `${PT_NAME}'s resistor to ground is 330 Ω, outside 1 kΩ to 100 kΩ`,
+    ]);
+  });
+
+  it("finds something else on its pin", () => {
+    const shared = edited(LDR.layout, (parts) => [
+      ...parts,
+      { kind: "wire", from: "c25", to: "c28", role: "signal" },
+      { kind: "ceramic", nanofarads: 100, from: "d28", to: "d29" },
+    ]);
+    expect(wiringProblems(LDR.circuit, shared)).toContain(
+      `${LDR_NAME} has something else on GP27: only the sensor, its resistor to ground and the pin go there`,
+    );
+  });
+
+  it("needs its legs in one row, one hole apart", () => {
+    const apart = edited(LDR.layout, (parts) =>
+      replace(parts, isLdr, { kind: "lightDependentResistor", from: "e23", to: "e25" }),
+    );
+    expect(wiringProblems(LDR.circuit, apart)).toContain(
+      "the light-dependent resistor with its legs in e23 and e25 needs its legs in one row, one hole apart",
+    );
+  });
+});
+
 describe("a jumper that arches over the board (scratchpi's ADR 0166)", () => {
   const FOUR = FIXTURES["d-pad"].circuit;
   const arches = (layout: Layout) =>

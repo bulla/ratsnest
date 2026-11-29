@@ -327,6 +327,22 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   rows j and i, and ground from the bottom − rail. Its script needs a library: name it in
   `libraries`, below. On a supply it is refused.
 
+- **A light sensor**, on a Pico, is read as a voltage on an analogue pin (ADR 0064, ADR 0065): a
+  light-dependent resistor, either way round, or a phototransistor, its collector the longer leg:
+
+  ```ts
+  { kind: "lightDependentResistor", from: "e24", to: "e25" },
+  { kind: "phototransistor", collector: "e24", emitter: "e25" },
+  ```
+
+  Its legs are in one row, one hole apart. One leg, a phototransistor's collector, goes on 3V3(OUT);
+  the other straight on one analogue pin, GP26, GP27 or GP28, with nothing else on it but one
+  resistor of 1 kΩ to 100 kΩ to ground, 10 kΩ in the examples. A phototransistor turned round is
+  refused. It stands over the two rows above its legs, so reach them from rows a and b in the top
+  half: `light-sensor.ts` has 3V3 along row a to `a24`, GP27 along row b to `b25`, and its resistor
+  from `a25` up to the top − rail, which `a4` joins to ground. Its script reads the pin with
+  `ADC(27).read_u16()`. On a supply it is refused.
+
 A script that imports a library the Pico does not carry names it in `libraries`, after `script`
 (ADR 0062): its name as its author writes it, the address of its page, and the address of each file
 the reader saves on the Pico, the raw text, whose last part is the name it is saved under. The page

@@ -225,6 +225,18 @@ export const TEMPERATURE_SENSOR_TOKENS = {
   ink: "temperature-sensor-ink",
 } as const;
 
+/** The colours of a light-dependent resistor's pale face, and of the track across it (ADR 0064). */
+export const LIGHT_DEPENDENT_RESISTOR_TOKENS = {
+  body: "light-dependent-resistor",
+  track: "light-dependent-resistor-track",
+} as const;
+
+/** The colours of a phototransistor's clear case, and of the chip inside it (ADR 0065). */
+export const PHOTOTRANSISTOR_TOKENS = {
+  body: "phototransistor",
+  chip: "phototransistor-chip",
+} as const;
+
 /** Every `--color-*` the drawing reads, so the token tests can hold them still. */
 export const BREADBOARD_TOKENS: readonly string[] = [
   ...Object.values(SUPPLY_TOKENS),
@@ -239,6 +251,8 @@ export const BREADBOARD_TOKENS: readonly string[] = [
   ...Object.values(RESISTOR_ARRAY_TOKENS),
   ...Object.values(LCD_TOKENS),
   ...Object.values(TEMPERATURE_SENSOR_TOKENS),
+  ...Object.values(LIGHT_DEPENDENT_RESISTOR_TOKENS),
+  ...Object.values(PHOTOTRANSISTOR_TOKENS),
   "breadboard",
   "breadboard-edge",
   "breadboard-hole",
@@ -1082,6 +1096,9 @@ function placeTag(part: Lying, others: readonly Part[]): { at: Point; lines: num
       if (other.kind === "barGraph" && overlap(box, barGraphBoxOf(other))) return false;
       if (other.kind === "resistorArray" && overlap(box, resistorArrayBoxOf(other))) return false;
       if (other.kind === "temperatureSensor" && overlap(box, sensorBoxOf(other))) return false;
+      if (other.kind === "lightDependentResistor" && overlap(box, ldrBoxOf(other))) return false;
+      if (other.kind === "phototransistor" && overlap(box, phototransistorBoxOf(other)))
+        return false;
       if (other.kind === "pir" || other.kind === "lcd") {
         const paths = other.kind === "pir" ? pirJumperPaths(other) : lcdJumperPaths(other);
         for (const path of paths) {
@@ -1826,6 +1843,173 @@ function drawCeramic(part: Extract<Part, { kind: "ceramic" }>): string {
     ) +
     `<ellipse cx="${n(centre.x - 1.2)}" cy="${n(centre.y - 1.45)}" rx="0.5" ry="0.3" fill="${token("shine")}" fill-opacity="0.35"/>` +
     (turn === 0 ? value : `<g${upright(centre.x, centre.y)}>${value}</g>`)
+  );
+}
+
+/**
+ * A light-dependent resistor, standing on its two legs and seen from the front (ADR 0064): a pale
+ * disc 5 mm across, its size, and across its face the red-brown track, five runs from side to side.
+ * Its legs come straight down from it to their holes, one hole apart, so that it stands over the two
+ * rows above them. Nothing is printed on it, so it turns with the board, as a light does.
+ */
+export const LIGHT_DEPENDENT_RESISTOR_MM = { radius: 2.5, lift: 1.2, runs: 5 } as const;
+
+/** The middle of a light-dependent resistor's disc, as it stands over its holes. */
+function ldrCentreOf(part: Extract<Part, { kind: "lightDependentResistor" }>): Point {
+  const a = holeCentre(part.from);
+  const b = holeCentre(part.to);
+  const { lift, radius } = LIGHT_DEPENDENT_RESISTOR_MM;
+  return { x: (a.x + b.x) / 2, y: a.y - lift - radius };
+}
+
+/** The box a light-dependent resistor's disc stands over on the board's own drawing. */
+export function ldrBoxOf(part: Extract<Part, { kind: "lightDependentResistor" }>): Box {
+  const { x, y } = ldrCentreOf(part);
+  const r = LIGHT_DEPENDENT_RESISTOR_MM.radius;
+  return { x: x - r, y: y - r, w: 2 * r, h: 2 * r };
+}
+
+function drawLightDependentResistor(
+  part: Extract<Part, { kind: "lightDependentResistor" }>,
+): string {
+  const centre = ldrCentreOf(part);
+  const { radius: r, runs } = LIGHT_DEPENDENT_RESISTOR_MM;
+  const legs = [part.from, part.to].map(holeCentre);
+  // The track snakes from side to side, its runs evenly spaced, each as wide as the disc allows.
+  const gap = (2 * (r - 0.75)) / (runs - 1);
+  const points: Point[] = [];
+  for (let i = 0; i < runs; i++) {
+    const dy = -(r - 0.75) + i * gap;
+    const half = Math.sqrt(r * r - dy * dy) - 0.7;
+    const ends = [centre.x - half, centre.x + half];
+    if (i % 2 === 1) ends.reverse();
+    for (const x of ends) points.push({ x, y: centre.y + dy });
+  }
+  const track = points.map((p, i) => `${i === 0 ? "M" : "L"}${n(p.x)} ${n(p.y)}`).join("");
+  return (
+    legs
+      .map(
+        (leg) =>
+          line(
+            leg.x,
+            leg.y,
+            leg.x,
+            centre.y + r - 0.4,
+            `stroke="${token("lead")}" stroke-width="0.45"`,
+          ) + legEnd(leg.x, leg.y),
+      )
+      .join("") +
+    circle(
+      centre.x,
+      centre.y,
+      r,
+      `fill="${token(LIGHT_DEPENDENT_RESISTOR_TOKENS.body)}" stroke="${token("shade")}" stroke-opacity="0.35" stroke-width="0.16"`,
+    ) +
+    `<path d="${track}" fill="none" stroke="${token(LIGHT_DEPENDENT_RESISTOR_TOKENS.track)}" stroke-width="0.42" stroke-linejoin="round" stroke-linecap="round"/>` +
+    // Its clear coating catches the light, as a ceramic disc's glaze does.
+    `<ellipse cx="${n(centre.x - 1.3)}" cy="${n(centre.y - 1.55)}" rx="0.55" ry="0.3" fill="${token("shine")}" fill-opacity="0.45"/>`
+  );
+}
+
+/**
+ * A phototransistor, standing on its two legs and seen from the front (ADR 0065): a clear case, its
+ * sides straight and its top flat, over a rim that is flat on its emitter's side, as a light's is on
+ * its cathode's. Inside it the collector's leg widens into the cup that holds the dark chip, joined by
+ * a wire to the emitter's thin post, and outside the collector, the longer leg, has a kink. Nothing is
+ * printed on it, so it turns with the board, as a light does.
+ */
+export const PHOTOTRANSISTOR_MM = {
+  width: 5,
+  rim: 5.8,
+  rimHeight: 0.7,
+  lift: 1.2,
+  height: 4.5,
+} as const;
+
+/** The box a phototransistor's case and rim stand over on the board's own drawing. */
+export function phototransistorBoxOf(part: Extract<Part, { kind: "phototransistor" }>): Box {
+  const c = holeCentre(part.collector);
+  const e = holeCentre(part.emitter);
+  const { rim, rimHeight, lift, height } = PHOTOTRANSISTOR_MM;
+  const top = c.y - lift - rimHeight - height;
+  return { x: (c.x + e.x) / 2 - rim / 2, y: top, w: rim, h: c.y - lift - top };
+}
+
+function drawPhototransistor(part: Extract<Part, { kind: "phototransistor" }>): string {
+  const c = holeCentre(part.collector);
+  const e = holeCentre(part.emitter);
+  const y = c.y;
+  const mid = (c.x + e.x) / 2;
+  const { width, rim, rimHeight, lift, height } = PHOTOTRANSISTOR_MM;
+  // +1 when the emitter is to the right: the kink goes on the collector, away from it, and the flat
+  // on the rim is on the emitter's side.
+  const towardEmitter = Math.sign(e.x - c.x) || 1;
+  const rimTop = y - lift - rimHeight;
+  const top = rimTop - height;
+  const flat = 0.4;
+  const rimLeft = towardEmitter > 0 ? mid - rim / 2 : mid - rim / 2 + flat;
+  const rimRight = towardEmitter > 0 ? mid + rim / 2 - flat : mid + rim / 2;
+  const kink = -0.75 * towardEmitter;
+  const body = token(PHOTOTRANSISTOR_TOKENS.body);
+  const cup = { x: c.x + 0.45 * towardEmitter, y: rimTop - 2.3 };
+  const chip = 0.9;
+  return (
+    line(e.x, y - lift, e.x, y, `stroke="${token("lead")}" stroke-width="0.45"`) +
+    `<path d="M${n(c.x)} ${n(y - lift)}V${n(y - 0.95)}L${n(c.x + kink)} ${n(y - 0.65)}L${n(c.x)} ${n(y - 0.35)}V${n(y)}" fill="none" stroke="${token("lead")}" stroke-width="0.45" stroke-linejoin="round"/>` +
+    legEnd(c.x, y) +
+    legEnd(e.x, y) +
+    rect(
+      rimLeft,
+      rimTop,
+      rimRight - rimLeft,
+      rimHeight,
+      `fill="${body}" stroke="${token("shade")}" stroke-opacity="0.35" stroke-width="0.16"`,
+    ) +
+    rect(
+      mid - width / 2,
+      top,
+      width,
+      height,
+      `rx="0.45" fill="${body}" stroke="${token("shade")}" stroke-opacity="0.35" stroke-width="0.16"`,
+    ) +
+    // The leads inside the case, seen through it: the collector's, widening into the shelf the chip
+    // sits on, and the emitter's thin post, joined to the chip by a wire.
+    line(
+      c.x,
+      rimTop,
+      c.x,
+      cup.y,
+      `stroke="${token("lead")}" stroke-opacity="0.6" stroke-width="0.45"`,
+    ) +
+    rect(
+      Math.min(c.x - 0.35 * towardEmitter, cup.x + 0.75 * towardEmitter),
+      cup.y,
+      Math.abs(cup.x + 0.75 * towardEmitter - (c.x - 0.35 * towardEmitter)),
+      0.45,
+      `fill="${token("lead")}" fill-opacity="0.6"`,
+    ) +
+    line(
+      e.x,
+      rimTop,
+      e.x,
+      cup.y - 0.9,
+      `stroke="${token("lead")}" stroke-opacity="0.6" stroke-width="0.3"`,
+    ) +
+    rect(
+      cup.x - chip / 2,
+      cup.y - chip,
+      chip,
+      chip,
+      `fill="${token(PHOTOTRANSISTOR_TOKENS.chip)}"`,
+    ) +
+    `<path d="M${n(e.x)} ${n(cup.y - 0.9)}Q${n(e.x)} ${n(cup.y - chip - 0.9)} ${n(cup.x + 0.15 * towardEmitter)} ${n(cup.y - chip + 0.1)}" fill="none" stroke="${token("lead")}" stroke-opacity="0.7" stroke-width="0.14"/>` +
+    rect(
+      mid - width / 2 + 0.5,
+      top + 0.5,
+      0.45,
+      height - 1,
+      `rx="0.2" fill="${token("shine")}" fill-opacity="0.5"`,
+    )
   );
 }
 
@@ -2941,6 +3125,10 @@ function standingBoxOf(part: Part): Box | undefined {
       return resistorArrayBoxOf(part);
     case "temperatureSensor":
       return sensorBoxOf(part);
+    case "lightDependentResistor":
+      return ldrBoxOf(part);
+    case "phototransistor":
+      return phototransistorBoxOf(part);
     case "led": {
       const a = holeCentre(part.anode);
       const mid = (a.x + holeCentre(part.cathode).x) / 2;
@@ -3318,6 +3506,12 @@ function drawPart(
       break;
     case "temperatureSensor":
       body = drawTemperatureSensor(part);
+      break;
+    case "lightDependentResistor":
+      body = drawLightDependentResistor(part);
+      break;
+    case "phototransistor":
+      body = drawPhototransistor(part);
       break;
   }
   const label =

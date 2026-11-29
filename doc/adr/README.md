@@ -134,3 +134,5 @@ Each new record adds a row here.
 | [0061](0061-lay-a-part-with-its-pins-at-one-end-along-the-board-its-jumpers-round-that-end.md)                   | Lay a part with its pins at one end along the board, its jumpers round that end                    |
 | [0062](0062-let-a-circuit-name-the-libraries-its-script-needs-and-where-to-fetch-each-file.md)                   | Let a circuit name the libraries its script needs, and where to fetch each file                    |
 | [0063](0063-let-the-pico-read-a-dht20-temperature-and-humidity-sensor-over-i2c-powered-from-3v3.md)              | Let the Pico read a DHT20 temperature and humidity sensor over I2C, powered from 3V3               |
+| [0064](0064-let-the-pico-read-the-light-through-a-light-dependent-resistor-on-an-analogue-pin.md)                | Let the Pico read the light through a light-dependent resistor, on an analogue pin                 |
+| [0065](0065-let-the-pico-read-the-light-through-a-phototransistor-its-collector-on-3v3.md)                       | Let the Pico read the light through a phototransistor, its collector on 3V3                        |

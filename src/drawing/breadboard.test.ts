@@ -32,11 +32,15 @@ import {
   drawBreadboard,
   formatOhms,
   LCD_MM,
+  LIGHT_DEPENDENT_RESISTOR_MM,
   labelEndOf,
   lcdJumperPaths,
   lcdLayoutOf,
+  ldrBoxOf,
   leaderOf,
+  PHOTOTRANSISTOR_MM,
   PIR_MM,
+  phototransistorBoxOf,
   pirJumperPaths,
   pirLayoutOf,
   RESISTOR_ARRAY_MM,
@@ -780,6 +784,57 @@ describe("a DHT20 temperature sensor standing in the board (ADR 0063)", () => {
         expect(inside(Number(x), Number(y))).toBe(true);
         expect(inside(Number(x) + Number(sw), Number(y) + Number(sh))).toBe(true);
       }
+    }
+  });
+});
+
+describe("a light sensor standing in the board (ADR 0064, ADR 0065)", () => {
+  const partOf = (id: "light-dependent-resistor-read" | "phototransistor-read") =>
+    FIXTURES[id].layout.steps.flatMap((step) => [...step.parts]);
+  const ldr = partOf("light-dependent-resistor-read").find(
+    (part) => part.kind === "lightDependentResistor",
+  );
+  const pt = partOf("phototransistor-read").find((part) => part.kind === "phototransistor");
+  if (ldr?.kind !== "lightDependentResistor" || pt?.kind !== "phototransistor") {
+    throw new Error("The light sensors' test circuits have none");
+  }
+
+  it("stands a light-dependent resistor's disc over the two rows above its legs, centred on them", () => {
+    const box = ldrBoxOf(ldr);
+    const { radius, lift } = LIGHT_DEPENDENT_RESISTOR_MM;
+    expect(box.w).toBeCloseTo(2 * radius, 6);
+    expect(box.x + box.w / 2).toBeCloseTo((holeCentre(ldr.from).x + holeCentre(ldr.to).x) / 2, 6);
+    expect(box.y + box.h).toBeCloseTo(rowY("e") - lift, 6);
+    // Over rows d and c, and short of row b, where the example's wire ends.
+    expect(box.y).toBeLessThan(rowY("c"));
+    expect(box.y).toBeGreaterThan(rowY("b") + 0.5);
+  });
+
+  it("stands a phototransistor's case over the two rows above its legs, short of the third", () => {
+    const box = phototransistorBoxOf(pt);
+    expect(box.w).toBe(PHOTOTRANSISTOR_MM.rim);
+    expect(box.x + box.w / 2).toBeCloseTo(
+      (holeCentre(pt.collector).x + holeCentre(pt.emitter).x) / 2,
+      6,
+    );
+    expect(box.y + box.h).toBeCloseTo(rowY("e") - PHOTOTRANSISTOR_MM.lift, 6);
+    expect(box.y).toBeLessThan(rowY("c"));
+    expect(box.y).toBeGreaterThan(rowY("b") + 0.5);
+  });
+
+  it("prints nothing on either, so nothing on them needs turning upright", () => {
+    for (const part of [ldr, pt]) {
+      const svg = drawBreadboard({
+        orientation: 90,
+        parts: [{ part, group: "step-1" }],
+        tags: [],
+        ledColour: () => "red",
+        buttonColour: () => "red",
+        title: "A light sensor",
+        description: "A light sensor.",
+      });
+      const drawn = svg.slice(svg.indexOf(`data-kind="${part.kind}"`));
+      expect(drawn.slice(0, drawn.indexOf("</g>"))).not.toContain("<text");
     }
   });
 });

@@ -373,6 +373,31 @@ export interface TemperatureSensorPart {
   readonly clock: Hole;
 }
 
+/**
+ * A light-dependent resistor, a small disc standing on its two legs, one hole apart in one row
+ * (ADR 0064). Its resistance falls as light falls on it. It goes in either way round, and has no
+ * model or value: one leg goes on 3V3(OUT) and the other on an analogue pin, with a resistor from that
+ * pin to ground.
+ */
+export interface LightDependentResistorPart {
+  readonly kind: "lightDependentResistor";
+  readonly from: Hole;
+  readonly to: Hole;
+}
+
+/**
+ * A phototransistor, in a clear case like a light's, standing on its two legs, one hole apart in one
+ * row (ADR 0065). Light on it lets current through from its collector, the longer leg, to its
+ * emitter, the shorter one, on the side of the flat on its rim.
+ */
+export interface PhototransistorPart {
+  readonly kind: "phototransistor";
+  /** Its longer leg: 3V3(OUT). */
+  readonly collector: Hole;
+  /** Its shorter leg: an analogue pin, GP26, GP27 or GP28, with a resistor to ground. */
+  readonly emitter: Hole;
+}
+
 /** Anything plugged into the breadboard. */
 export type Part =
   | Wire
@@ -393,7 +418,9 @@ export type Part =
   | ResistorArrayPart
   | PirPart
   | LcdPart
-  | TemperatureSensorPart;
+  | TemperatureSensorPart
+  | LightDependentResistorPart
+  | PhototransistorPart;
 
 /**
  * One step of building the circuit: a title, perhaps a note, and the parts it places. Neither the

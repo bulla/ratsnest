@@ -32,7 +32,8 @@ M19 (ADR 0052), the slide potentiometer, the Pico reading it across both breadbo
 LED bar graph and the resistor array, five segments each lit from a pin of its own, are M22
 (ADR 0058, ADR 0059), and the character LCD on I2C, its script's library linked from its page, M23
 (ADR 0060 to ADR 0062). The DHT20 temperature and humidity sensor, read on the same I2C pins, is M24
-(ADR 0063).
+(ADR 0063), and the light-dependent resistor and the phototransistor, each read on GP27, M25
+(ADR 0064, ADR 0065).
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
@@ -87,7 +88,9 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   standing, yellow, printed `A331` with a dot over its common leg (ADR 0058, ADR 0059), and the LCD
   lying along the board, its screen blue, its jumpers coming round its left-hand end in lanes, SDA's
   blue (ADR 0060, ADR 0061), and the DHT20 standing at its size, its grille, model and legs' names
-  laid out upright at every turn (ADR 0063), mocked up and chosen while the owner had the work go on alone, so the owner signs
+  laid out upright at every turn (ADR 0063), and the light-dependent resistor's pale disc and its
+  track, and the phototransistor's clear case, opaque, its chip and leads inside, drawn shorter than
+  life (ADR 0064, ADR 0065), mocked up and chosen while the owner had the work go on alone, so the owner signs
   each off on its pull request, the colourings and the looks turned down in their records. The
   Russian they added, their sentences, parts list lines and notes, joins the table above for its
   reader.
@@ -121,7 +124,8 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   A PIR motion sensor came after them, at the owner's asking: read on a pin of its own, and drawn
   beside the board on its jumpers (ADR 0055, ADR 0056). The LED bar graph and the resistor array
   followed, at the owner's asking, M22 (ADR 0058, ADR 0059), and the character LCD on I2C, with a
-  circuit's libraries, M23 (ADR 0060 to ADR 0062), and the DHT20 temperature sensor, M24 (ADR 0063).
+  circuit's libraries, M23 (ADR 0060 to ADR 0062), and the DHT20 temperature sensor, M24 (ADR 0063),
+  and the light-dependent resistor and the phototransistor, M25 (ADR 0064, ADR 0065).
   The next comes from Later when a circuit needs it, and brings, as each of those did, its part's
   drawing, its kind in the format and the field checks, one rule in the wiring check, the step's
   sentence and the parts list's line in English, French and Russian, an example and a test circuit,
@@ -147,13 +151,15 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   public, built by GitHub Actions. Which variants it serves and whether it has an index that links
   them, which ADR 0004 would have to allow, is a record of its own.
 - **More parts, each when a circuit needs it** (ADR 0038): rotary potentiometers, toggle switches,
-  relays, light-dependent resistors, MOSFETs, Zener and Schottky diodes, and film capacitors
+  relays, MOSFETs, Zener and Schottky diodes, and film capacitors
 - **Two parts on one I2C bus**, the DHT20 showing its readings on the LCD: the check now refuses
   anything else on either's SDA or SCL (ADR 0060, ADR 0063), and the first such circuit brings that
   use.
 - **The DHT20 lighting the ring by the temperature**, the tutorial's last activity, at the owner's
   asking: the ring and the sensor on one board, which the example left out for a script of its own
   (ADR 0063).
+- **A light that comes on in the dark**, the worksheet's challenge, at the owner's asking: a light
+  sensor and a light on one Pico, its script lighting it below a reading it chooses (ADR 0064).
 - **The bar graph lit from the DIP switch**, at the owner's asking: both on the second breadboard,
   each switch lighting its segment, the tutorial's later activities (ADR 0054, ADR 0058).
 - **A full-size breadboard**, probably drawn standing up, and **other boards**: the rest of the Pico
@@ -198,3 +204,4 @@ file's Log.
 | M22       | The LED bar graph and the resistor array: five segments, each lit from a pin of its own     | 0058, 0059                              |
 | M23       | The character LCD on I2C, beside the board, and the libraries a script needs, linked        | 0060, 0061, 0062                        |
 | M24       | The DHT20 temperature and humidity sensor, in the board, read over I2C                      | 0063                                    |
+| M25       | The light-dependent resistor and the phototransistor, each read on an analogue pin          | 0064, 0065                              |

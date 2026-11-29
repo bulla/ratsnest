@@ -99,6 +99,12 @@ export const TIMING_SECONDS = 0.0001;
 export const SLIDE_POTENTIOMETER_OHMS_RANGE = [1000, 100000] as const;
 /** The GPIOs a Pico 2 W can read a voltage on, its analogue inputs (ADR 0053). */
 export const ANALOGUE_GPIOS = [26, 27, 28] as const;
+/**
+ * What a light sensor's resistor to ground can be (ADR 0064, ADR 0065): 3.3 mA through it at most,
+ * whatever the light, and low enough for the Pico's analogue input to read steadily. 10 kΩ puts a
+ * lit room's reading near the middle.
+ */
+export const LIGHT_SENSOR_OHMS_RANGE = [1000, 100000] as const;
 
 /**
  * The I2C bus and the line a GPIO can carry (ADR 0060): they come in pairs, round the two buses, an
@@ -265,6 +271,10 @@ function describe(part: Part, circuit: ShownCircuit): string {
       return `the ${part.name}`;
     case "temperatureSensor":
       return `the ${part.model} with its VDD leg in ${part.power}`;
+    case "lightDependentResistor":
+      return `the light-dependent resistor with its legs in ${part.from} and ${part.to}`;
+    case "phototransistor":
+      return `the phototransistor with its collector in ${part.collector}`;
     case "barGraph":
       return `the ${part.segments}-segment bar graph in columns ${part.column} to ${part.column + part.segments - 1}${part.board === 2 ? " of the second breadboard" : ""}`;
     case "resistorArray":
@@ -306,9 +316,11 @@ function shapeProblems(part: Part, name: string): string[] {
         ? []
         : [`${name} needs its legs in one row, one hole apart`];
     case "ceramic":
-      return sameRow(part.from, part.to, 1)
-        ? []
-        : [`${name} needs its legs in one row, one hole apart`];
+    case "lightDependentResistor":
+    case "phototransistor": {
+      const [first, second] = legsOf(part) as [Hole, Hole];
+      return sameRow(first, second, 1) ? [] : [`${name} needs its legs in one row, one hole apart`];
+    }
     case "transistor": {
       // Its legs in its model's order, left to right, so that its flat face is towards row j.
       const [first, second, third] = TRANSISTORS[part.model].legs.map((leg) => part[leg]) as [
@@ -860,6 +872,85 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     }
   }
 
+  // A light sensor, read by the Pico (ADR 0064, ADR 0065): a divider from 3V3(OUT) to ground, the
+  // sensor on top, either way round for a light-dependent resistor and its collector up for a
+  // phototransistor, and between it and one resistor to ground, one analogue pin, with nothing else.
+  for (const sensor of parts) {
+    if (sensor.kind !== "lightDependentResistor" && sensor.kind !== "phototransistor") continue;
+    const name = describe(sensor, circuit);
+    // A resistor from either leg to ground is the sensor's, even where its wiring is wrong, which
+    // its own problem says.
+    for (const leg of legsOf(sensor)) for (const r of between(net(leg), ground)) accounted.add(r);
+    const analogue = ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`)
+      .join(", ")
+      .replace(/, (?=[^,]*$)/, " or ");
+    let low: string;
+    if (sensor.kind === "phototransistor") {
+      if (net(sensor.emitter) === power) {
+        problems.push(
+          `${name} is in backwards: its collector, the longer leg, goes on ${POWER_LABEL}, and its emitter, the shorter one, on an analogue pin`,
+        );
+        continue;
+      }
+      if (net(sensor.collector) !== power) {
+        problems.push(
+          `${name} has its collector on ${pinsIn(net(sensor.collector))[0]?.label ?? (net(sensor.collector) === ground ? "ground" : "nothing")}: it goes on ${POWER_LABEL}, and its emitter on an analogue pin, ${analogue}`,
+        );
+        continue;
+      }
+      low = net(sensor.emitter);
+    } else {
+      const [from, to] = [net(sensor.from), net(sensor.to)];
+      if (from !== power && to !== power) {
+        problems.push(
+          `${name} has neither leg on ${POWER_LABEL}: one goes there, and the other on an analogue pin, ${analogue}`,
+        );
+        continue;
+      }
+      low = from === power ? to : from;
+    }
+    const leg = sensor.kind === "phototransistor" ? "its emitter" : "its other leg";
+    if (low === power || low === ground) {
+      problems.push(
+        `${name} has ${leg} on ${low === power ? POWER_LABEL : "ground"}: it goes on an analogue pin, ${analogue}, with a resistor to ground`,
+      );
+      continue;
+    }
+    const pins = pinsIn(low).filter((pin) => pin.kind === "gpio");
+    const [pin] = pins;
+    if (!pin || pins.length !== 1) {
+      problems.push(
+        `${name} has ${leg} on ${pins.length === 0 ? "no pin" : pins.map((p) => p.label).join(" and ")}: it goes straight to one analogue pin, ${analogue}`,
+      );
+      continue;
+    }
+    if (!ANALOGUE_GPIOS.some((gpio) => `GP${gpio}` === pin.label)) {
+      problems.push(
+        `${name} has ${leg} on ${pin.label}, which reads no voltage: an analogue pin, ${analogue}, does`,
+      );
+      continue;
+    }
+    const down = between(low, ground);
+    const [resistor] = down;
+    if (!resistor || down.length !== 1) {
+      problems.push(
+        `${name} needs one resistor from ${pin.label} to ground, not ${down.length}: with it, the sensor makes a voltage the pin reads`,
+      );
+      continue;
+    }
+    accounted.add(resistor);
+    if ((terminals.get(low) ?? 0) !== 3) {
+      problems.push(
+        `${name} has something else on ${pin.label}: only the sensor, its resistor to ground and the pin go there`,
+      );
+    }
+    if (!inRange(resistor, LIGHT_SENSOR_OHMS_RANGE)) {
+      problems.push(
+        `${name}'s resistor to ground is ${formatOhms(resistor.ohms)}, outside ${LIGHT_SENSOR_OHMS_RANGE.map(formatOhms).join(" to ")}`,
+      );
+    }
+  }
+
   // A PIR motion sensor (ADR 0055): VCC on VBUS, the 5 V it runs on, GND on ground, and OUT straight
   // on one GPIO, with nothing else on it, which reads high while it sees movement. No resistor: OUT
   // is driven both ways.
@@ -1145,7 +1236,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
   for (const resistor of resistors) {
     if (!accounted.has(resistor)) {
       problems.push(
-        `${describe(resistor, circuit)} is not a light's resistor, a pull-down, a transistor's base resistor or a capacitor's charging resistor`,
+        `${describe(resistor, circuit)} is not a light's resistor, a pull-down, a transistor's base resistor, a capacitor's charging resistor or a light sensor's resistor to ground`,
       );
     }
   }

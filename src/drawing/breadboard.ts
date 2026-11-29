@@ -424,7 +424,11 @@ export type Part =
       readonly data: Hole;
       readonly ground: Hole;
       readonly clock: Hole;
-    };
+    }
+  /** A light-dependent resistor, standing on its two legs, either way round (ADR 0064). */
+  | { readonly kind: "lightDependentResistor"; readonly from: Hole; readonly to: Hole }
+  /** A phototransistor, standing on its two legs, its collector the longer (ADR 0065). */
+  | { readonly kind: "phototransistor"; readonly collector: Hole; readonly emitter: Hole };
 
 /** The rows a button's legs can be in: across the channel, or on one half of the board. */
 export type ButtonRows =
@@ -507,6 +511,10 @@ export function legsOf(part: Part): readonly Hole[] {
       return [part.ground, part.power, part.data, part.clock];
     case "temperatureSensor":
       return [part.power, part.data, part.ground, part.clock];
+    case "lightDependentResistor":
+      return [part.from, part.to];
+    case "phototransistor":
+      return [part.collector, part.emitter];
   }
 }
 
