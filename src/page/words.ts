@@ -136,6 +136,10 @@ export interface PageWords {
   readonly diode: (model: string, anode: Place, cathode: Place) => string;
   /** A ceramic capacitor (ADR 0051), its value written already, the code it prints, and its legs. */
   readonly ceramic: (nanofarads: string, code: string, from: Place, to: Place) => string;
+  /** A light-dependent resistor (ADR 0064), and its legs, either way round. */
+  readonly lightDependentResistor: (from: Place, to: Place) => string;
+  /** A phototransistor (ADR 0065): its collector, the longer leg, and its emitter. */
+  readonly phototransistor: (collector: Place, emitter: Place) => string;
   /** A slide switch (ADR 0052): its middle leg, then its outer ones, left and right. */
   readonly slideSwitch: (middle: Place, left: Place, right: Place) => string;
   /**
@@ -258,6 +262,10 @@ export interface PageWords {
   readonly listCable: string;
   /** Temperature and humidity sensors of one model, the name it is also sold under, and how many. */
   readonly listTemperatureSensor: (model: string, alias: string, count: number) => string;
+  /** Light-dependent resistors, and how many (ADR 0064). */
+  readonly listLightDependentResistor: (count: number) => string;
+  /** Phototransistors, and how many (ADR 0065). */
+  readonly listPhototransistor: (count: number) => string;
 
   /** The notes under the script. */
   readonly ledPolarity: string;
@@ -317,6 +325,15 @@ export interface PageWords {
   readonly ceramicCode: (code: string, nanofarads: string) => string;
   /** What a ceramic capacitor's charging resistor can be (ADR 0051). */
   readonly chargeResistor: (low: string, high: string) => string;
+  /**
+   * That a light-dependent resistor goes either way round, and how it makes a voltage the analogue
+   * pins read (ADR 0064).
+   */
+  readonly lightDependentResistorNote: (pins: readonly string[]) => string;
+  /** Which of a phototransistor's legs is which, and how it makes a voltage the pins read (ADR 0065). */
+  readonly phototransistorNote: (pins: readonly string[]) => string;
+  /** What a light sensor's resistor to ground can be, and what a bigger one does (ADR 0064). */
+  readonly lightSensorResistor: (low: string, high: string) => string;
   readonly rowsLettered: string;
   readonly unplug: string;
 
@@ -470,6 +487,10 @@ export const ENGLISH_PAGE: PageWords = {
     `A ${model} diode: its anode ${englishIn(anode)}, and its cathode, at the band, ${englishIn(cathode)}.`,
   ceramic: (nanofarads, code, from, to) =>
     `A ${nanofarads} ceramic capacitor, marked ${code}, either way round: one leg ${englishIn(from)} and the other ${englishIn(to)}.`,
+  lightDependentResistor: (from, to) =>
+    `A light-dependent resistor, either way round: one leg ${englishIn(from)} and the other ${englishIn(to)}.`,
+  phototransistor: (collector, emitter) =>
+    `A phototransistor: its longer leg, the collector, ${englishIn(collector)}, and its shorter leg, the emitter, ${englishIn(emitter)}.`,
   slideSwitch: (middle, left, right) =>
     `A slide switch, either way round: its middle leg ${englishIn(middle)}, one outer leg ${englishIn(left)} and the other ${englishIn(right)}.`,
   slidePotentiometer: (ohms, wiper, end, otherEnd) =>
@@ -567,6 +588,10 @@ export const ENGLISH_PAGE: PageWords = {
   listCable: "Micro-USB cable that carries data. A charge-only cable will not reach the Pico.",
   listTemperatureSensor: (model, alias, count) =>
     `${model} temperature and humidity ${plural("en", count, { one: "sensor", other: "sensors" })}, also sold as ${alias}: four legs 2.54 mm apart, as a breadboard's holes are.`,
+  listLightDependentResistor: (count) =>
+    `Light-dependent ${plural("en", count, { one: "resistor", other: "resistors" })} (LDR), also called a photoresistor.`,
+  listPhototransistor: (count) =>
+    `${plural("en", count, { one: "Phototransistor", other: "Phototransistors" })} in a clear 5 mm case, flat on top, a dark chip inside.`,
 
   ledPolarity:
     "An LED's long leg is + and goes towards the pin. One put in backwards stays dark, but it is not damaged: turn it round.",
@@ -611,6 +636,12 @@ export const ENGLISH_PAGE: PageWords = {
     `A ceramic capacitor goes in either way round. Its value is printed on it as a code in picofarads, two figures and then how many zeros follow them: ${code} is ${nanofarads}.`,
   chargeResistor: (low, high) =>
     `Any resistor from ${low} to ${high} works to charge the capacitor. A bigger one, or a bigger capacitor, takes longer.`,
+  lightDependentResistorNote: (pins) =>
+    `A light-dependent resistor goes in either way round. The more light falls on it, the lower its resistance, and the higher the voltage between it and its resistor to ground, which an analogue pin, ${englishList(pins).replace(" and ", " or ")}, reads.`,
+  phototransistorNote: (pins) =>
+    `A phototransistor's longer leg is its collector, which goes towards 3V3(OUT), and its shorter leg, on the side of the flat on its rim, is its emitter. The more light falls on it, the more current it lets through, which its resistor to ground turns into a voltage an analogue pin, ${englishList(pins).replace(" and ", " or ")}, reads. Put in the wrong way round, it reads dark in any light, but it is not damaged: turn it round.`,
+  lightSensorResistor: (low, high) =>
+    `Any resistor from ${low} to ${high} works with the sensor. A bigger one makes the reading rise more in dim light, and reach the top sooner in bright light.`,
   rowsLettered:
     "Some breadboards letter their rows the other way up. If yours does, follow the picture rather than the letters.",
   unplug: "Unplug the USB cable while you change the wiring.",
@@ -800,6 +831,10 @@ export const FRENCH_PAGE: PageWords = {
     `Une diode ${model}${NNBSP}: son anode ${frenchIn(anode)}, et sa cathode, du côté de la bande, ${frenchIn(cathode)}.`,
   ceramic: (nanofarads, code, from, to) =>
     `Un condensateur céramique de ${nanofarads}, marqué ${code}, dans un sens ou dans l’autre${NNBSP}: une patte ${frenchIn(from)} et l’autre ${frenchIn(to)}.`,
+  lightDependentResistor: (from, to) =>
+    `Une photorésistance, dans un sens ou dans l’autre${NNBSP}: une patte ${frenchIn(from)} et l’autre ${frenchIn(to)}.`,
+  phototransistor: (collector, emitter) =>
+    `Un phototransistor${NNBSP}: sa patte la plus longue, le collecteur, ${frenchIn(collector)}, et sa patte la plus courte, l’émetteur, ${frenchIn(emitter)}.`,
   slideSwitch: (middle, left, right) =>
     `Un interrupteur à glissière, dans un sens ou dans l’autre${NNBSP}: sa patte du milieu ${frenchIn(middle)}, une patte extérieure ${frenchIn(left)} et l’autre ${frenchIn(right)}.`,
   slidePotentiometer: (ohms, wiper, end, otherEnd) =>
@@ -913,6 +948,10 @@ export const FRENCH_PAGE: PageWords = {
   },
   listCable:
     "Câble micro-USB qui transporte les données. Un câble de charge seule n’atteindra pas le Pico.",
+  listLightDependentResistor: (count) =>
+    `${plural("fr", count, { one: "Photorésistance", many: "Photorésistances", other: "Photorésistances" })} (LDR).`,
+  listPhototransistor: (count) =>
+    `${plural("fr", count, { one: "Phototransistor", many: "Phototransistors", other: "Phototransistors" })} en boîtier transparent de 5 mm, au sommet plat, une puce sombre à l’intérieur.`,
   listTemperatureSensor: (model, alias, count) =>
     `${plural("fr", count, { one: "Capteur", many: "Capteurs", other: "Capteurs" })} de température et d’humidité ${model}, aussi ${plural("fr", count, { one: "vendu", many: "vendus", other: "vendus" })} sous le nom ${alias}${NNBSP}: quatre pattes espacées de 2,54 mm, comme les trous d’une plaque d’essai.`,
 
@@ -953,6 +992,12 @@ export const FRENCH_PAGE: PageWords = {
     `Un condensateur céramique se plante dans un sens ou dans l’autre. Sa valeur y est imprimée en code, en picofarads${NNBSP}: deux chiffres, puis le nombre de zéros qui les suivent. ${code} vaut ${nanofarads}.`,
   chargeResistor: (low, high) =>
     `N’importe quelle résistance de ${low} à ${high} convient pour charger le condensateur. Plus elle est grande, ou plus le condensateur l’est, plus il met de temps à se charger.`,
+  lightDependentResistorNote: (pins) =>
+    `Une photorésistance se plante dans un sens ou dans l’autre. Plus elle reçoit de lumière, plus sa résistance baisse, et plus la tension entre elle et sa résistance vers la masse monte. Une broche analogique, ${frenchList(pins).replace(" et ", " ou ")}, lit cette tension.`,
+  phototransistorNote: (pins) =>
+    `La patte la plus longue d’un phototransistor est son collecteur, qui va du côté du 3V3(OUT), et la plus courte, du côté du méplat de son rebord, est son émetteur. Plus il reçoit de lumière, plus il laisse passer de courant, que sa résistance vers la masse change en une tension. Une broche analogique, ${frenchList(pins).replace(" et ", " ou ")}, lit cette tension. Monté à l’envers, il lit l’obscurité quelle que soit la lumière, mais il n’est pas abîmé${NNBSP}: retournez-le.`,
+  lightSensorResistor: (low, high) =>
+    `N’importe quelle résistance de ${low} à ${high} convient avec le capteur. Plus elle est grande, plus la mesure monte dans une lumière faible, et plus vite elle atteint son maximum dans une lumière vive.`,
   rowsLettered:
     "Sur certaines plaques d’essai, les lettres des rangées vont dans l’autre sens. Si c’est le cas de la vôtre, suivez le dessin plutôt que les lettres.",
   unplug: "Débranchez le câble USB pendant que vous changez le câblage.",
@@ -1141,6 +1186,10 @@ export const RUSSIAN_PAGE: PageWords = {
     `Диод ${model}: анод ${russianIn(anode)}, катод, со стороны полосы, ${russianIn(cathode)}.`,
   ceramic: (nanofarads, code, from, to) =>
     `Керамический конденсатор ${nanofarads} с маркировкой ${code}, любой стороной: одна ножка ${russianIn(from)}, другая ${russianIn(to)}.`,
+  lightDependentResistor: (from, to) =>
+    `Фоторезистор, любой стороной: одна ножка ${russianIn(from)}, другая ${russianIn(to)}.`,
+  phototransistor: (collector, emitter) =>
+    `Фототранзистор: длинная ножка, коллектор, ${russianIn(collector)}, короткая ножка, эмиттер, ${russianIn(emitter)}.`,
   slideSwitch: (middle, left, right) =>
     `Ползунковый переключатель, любой стороной: средняя ножка ${russianIn(middle)}, одна крайняя ножка ${russianIn(left)}, другая ${russianIn(right)}.`,
   dipSwitch: (switches, first, last, second) =>
@@ -1231,6 +1280,9 @@ export const RUSSIAN_PAGE: PageWords = {
   listCeramic: (nanofarads, code) => `Керамический конденсатор ${nanofarads}, маркировка ${code}.`,
   listWire: (colour) => `Перемычка ${colour}, короткая.`,
   listLongWire: (colour) => `Перемычка ${colour}, длинная и гибкая: около 10 см.`,
+  listLightDependentResistor: () => "Фоторезистор (LDR).",
+  listPhototransistor: () =>
+    "Фототранзистор в прозрачном корпусе 5 мм, с плоским верхом и тёмным кристаллом внутри.",
   listTemperatureSensor: (model, alias) =>
     `Датчик температуры и влажности ${model}, он же ${alias}: четыре ножки с шагом 2,54 мм, как отверстия макетной платы.`,
   listCable:
@@ -1279,6 +1331,12 @@ export const RUSSIAN_PAGE: PageWords = {
     `Керамический конденсатор ставится любой стороной. Номинал напечатан на корпусе кодом в пикофарадах: две цифры, затем число нулей после них. ${code} означает ${nanofarads}.`,
   chargeResistor: (low, high) =>
     `Для зарядки конденсатора подойдёт любой резистор от ${low} до ${high}. Чем больше сопротивление или ёмкость, тем дольше зарядка.`,
+  lightDependentResistorNote: (pins) =>
+    `Фоторезистор ставится любой стороной. Чем больше на него падает света, тем меньше его сопротивление и тем выше напряжение между ним и резистором на землю. Это напряжение читает аналоговый вывод ${russianList(pins).replace(" и ", " или ")}.`,
+  phototransistorNote: (pins) =>
+    `Длинная ножка фототранзистора: коллектор, он идёт к 3V3(OUT). Короткая ножка, со стороны среза на ободке: эмиттер. Чем больше на него падает света, тем больший ток он пропускает, а резистор на землю превращает этот ток в напряжение. Это напряжение читает аналоговый вывод ${russianList(pins).replace(" и ", " или ")}. Вставленный наоборот, он показывает темноту при любом свете, но не портится: переверните его.`,
+  lightSensorResistor: (low, high) =>
+    `С датчиком подойдёт любой резистор от ${low} до ${high}. Чем больше сопротивление, тем сильнее растут показания при слабом свете и тем раньше они достигают максимума при ярком.`,
   rowsLettered:
     "На некоторых макетных платах ряды подписаны в обратном порядке. Если на вашей так, следуйте рисунку, а не буквам.",
   unplug: "Отключайте кабель USB, пока меняете схему.",

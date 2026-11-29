@@ -31,8 +31,8 @@ const pages = mkdtempSync(join(tmpdir(), "ratsnest-examples-"));
 afterAll(() => rmSync(pages, { recursive: true, force: true }));
 
 describe("the examples", () => {
-  it("are scratchpi's seven circuits, five with a supply in the Pico's place, two with a transistor on a Pico, one with a ceramic capacitor, one with a slide potentiometer, one with a DIP switch, one with a motion sensor, one with a bar graph, one with a screen and one with a temperature sensor (ADR 0032, ADR 0043 to ADR 0046, ADR 0049, ADR 0051 to ADR 0055, ADR 0058, ADR 0060, ADR 0063)", () => {
-    expect(EXAMPLES).toHaveLength(21);
+  it("are scratchpi's seven circuits, five with a supply in the Pico's place, two with a transistor on a Pico, one with a ceramic capacitor, one with a slide potentiometer, one with a DIP switch, one with a motion sensor, one with a bar graph, one with a screen, one with a temperature sensor and two with a light sensor (ADR 0032, ADR 0043 to ADR 0046, ADR 0049, ADR 0051 to ADR 0055, ADR 0058, ADR 0060, ADR 0063 to ADR 0065)", () => {
+    expect(EXAMPLES).toHaveLength(23);
     expect(EXAMPLES.filter((name) => isSupplied(circuitOf(name)))).toEqual([
       "battery-button.ts",
       "capacitor-tester.ts",
@@ -48,7 +48,7 @@ describe("the examples", () => {
       out: (line) => said.push(line),
       err: (line) => said.push(line),
     });
-    expect(said).toEqual(["21 circuits checked: all well."]);
+    expect(said).toEqual(["23 circuits checked: all well."]);
     expect(status).toBe(0);
   });
 

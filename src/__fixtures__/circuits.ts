@@ -47,6 +47,8 @@ export const FIXTURE_IDS = [
   "screen-on-i2c",
   "bar-graph-through-a-resistor-array",
   "sensor-on-i2c",
+  "light-dependent-resistor-read",
+  "phototransistor-read",
 ] as const;
 
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -1188,6 +1190,74 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         },
       ],
       test: "Thonny's shell shows the temperature.",
+    },
+  },
+  "light-dependent-resistor-read": {
+    circuit: {
+      name: "A light sensor",
+      description:
+        "A light-dependent resistor from 3V3 to GP27, and a resistor from GP27 to ground, which GP27 reads.",
+      credit: CREDIT,
+      leds: [],
+      buttons: [],
+      buzzers: [],
+    },
+    layout: {
+      steps: [
+        {
+          title: "Connect the top − rail to ground",
+          parts: [{ kind: "wire", from: "a4", to: "top-4", role: "ground" }],
+        },
+        {
+          title: "Bring 3V3 past the Pico's end",
+          parts: [{ kind: "wire", from: "a6", to: "a24", role: "power" }],
+        },
+        {
+          title: "The light-dependent resistor, on GP27",
+          parts: [
+            { kind: "lightDependentResistor", from: "e24", to: "e25" },
+            { kind: "wire", from: "b10", to: "b25", role: "signal" },
+            { kind: "resistor", ohms: 10000, from: "a25", to: "top-25" },
+          ],
+        },
+      ],
+      script:
+        "from machine import ADC\n\nsensor = ADC(27)\nprint(sensor.read_u16() * 100 // 65535)",
+      test: "Thonny's shell shows the light, which falls when the sensor is covered.",
+    },
+  },
+  "phototransistor-read": {
+    circuit: {
+      name: "A phototransistor light sensor",
+      description:
+        "A phototransistor from 3V3 to GP27, and a resistor from GP27 to ground, which GP27 reads.",
+      credit: CREDIT,
+      leds: [],
+      buttons: [],
+      buzzers: [],
+    },
+    layout: {
+      steps: [
+        {
+          title: "Connect the top − rail to ground",
+          parts: [{ kind: "wire", from: "a4", to: "top-4", role: "ground" }],
+        },
+        {
+          title: "Bring 3V3 past the Pico's end",
+          parts: [{ kind: "wire", from: "a6", to: "a24", role: "power" }],
+        },
+        {
+          title: "The phototransistor, on GP27",
+          parts: [
+            { kind: "phototransistor", collector: "e24", emitter: "e25" },
+            { kind: "wire", from: "b10", to: "b25", role: "signal" },
+            { kind: "resistor", ohms: 10000, from: "a25", to: "top-25" },
+          ],
+        },
+      ],
+      script:
+        "from machine import ADC\n\nsensor = ADC(27)\nprint(sensor.read_u16() * 100 // 65535)",
+      test: "Thonny's shell shows the light, which falls when the sensor is covered.",
     },
   },
 };

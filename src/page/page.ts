@@ -36,6 +36,7 @@ import {
   CHARGE_OHMS_RANGE,
   FLASHER_BASE_OHMS_RANGE,
   LIGHT_OHMS_RANGE,
+  LIGHT_SENSOR_OHMS_RANGE,
 } from "../netlist";
 import { isStanding, type Orientation } from "../orientation";
 import { resistorArrayCode } from "../resistor-arrays";
@@ -247,6 +248,10 @@ function sentenceOf(part: Part, names: Names, words: PageWords): string {
       );
     case "slideSwitch":
       return words.slideSwitch(at(part.middle), at(part.left), at(part.right));
+    case "lightDependentResistor":
+      return words.lightDependentResistor(at(part.from), at(part.to));
+    case "phototransistor":
+      return words.phototransistor(at(part.collector), at(part.emitter));
     case "slidePotentiometer":
       return words.slidePotentiometer(
         words.ohms(part.ohms),
@@ -340,7 +345,8 @@ const isComponent = (part: Part) =>
  * potentiometer and a DIP switch, which the reader slides (ADR 0052 to ADR 0054), and a bar graph,
  * whose segments the reader watches light (ADR 0058). A motion sensor, which the reader moves in
  * front of, and an LCD, which the reader reads, are components, named as every part outside the board
- * is (ADR 0057). A temperature sensor is picked out too, since the reader warms it (ADR 0063).
+ * is (ADR 0057). A temperature sensor is picked out too, since the reader warms it (ADR 0063), and a
+ * light sensor, which the reader covers and lights (ADR 0064, ADR 0065).
  */
 const isTested = (part: Part) =>
   isComponent(part) ||
@@ -349,7 +355,9 @@ const isTested = (part: Part) =>
   part.kind === "slidePotentiometer" ||
   part.kind === "dipSwitch" ||
   part.kind === "barGraph" ||
-  part.kind === "temperatureSensor";
+  part.kind === "temperatureSensor" ||
+  part.kind === "lightDependentResistor" ||
+  part.kind === "phototransistor";
 
 /** The steps' groups: `step-1` for the first of the layout's own, after the Pico. */
 const stepGroup = (index: number) => `step-${index + 1}`;
@@ -541,6 +549,12 @@ function partsListHtml(
       words.listTemperatureSensor(model, TEMPERATURE_SENSORS[model].alias, count),
     ]);
   }
+  const ldrs = parts.filter((p) => p.kind === "lightDependentResistor").length;
+  if (ldrs > 0) items.push([ldrs, words.listLightDependentResistor(ldrs)]);
+  const phototransistors = parts.filter((p) => p.kind === "phototransistor").length;
+  if (phototransistors > 0) {
+    items.push([phototransistors, words.listPhototransistor(phototransistors)]);
+  }
   for (const arch of [false, true]) {
     for (const role of ["ground", "power", "signal"] as const) {
       const count = parts.filter(
@@ -621,6 +635,16 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
     notes.push(words.slidePotentiometerWiper(ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`)));
   }
   if (parts.some((p) => p.kind === "dipSwitch")) notes.push(words.dipPullUp);
+  const analogue = ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`);
+  if (parts.some((p) => p.kind === "lightDependentResistor")) {
+    notes.push(words.lightDependentResistorNote(analogue));
+  }
+  if (parts.some((p) => p.kind === "phototransistor"))
+    notes.push(words.phototransistorNote(analogue));
+  if (parts.some((p) => p.kind === "lightDependentResistor" || p.kind === "phototransistor")) {
+    const [low, high] = LIGHT_SENSOR_OHMS_RANGE;
+    notes.push(words.lightSensorResistor(words.ohms(low), words.ohms(high)));
+  }
   for (const model of temperatureSensorModelsOf(parts)) {
     const sensor = TEMPERATURE_SENSORS[model];
     notes.push(

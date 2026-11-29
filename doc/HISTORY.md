@@ -478,6 +478,28 @@ linked from the page (ADR 0063).
 - [x] `examples/thermometer.ts`, in English and French, through the library as it is now, and a test
       circuit with a variant for every rule it is refused by
 
+### M25: the light-dependent resistor and the phototransistor
+
+M25 is done: from a worksheet the owner chose, the two light sensors its kit may hold, each read by
+the Pico as a voltage on GP27, the worksheet's own pin number, through a resistor to ground
+(ADR 0064, ADR 0065).
+
+- [x] The design, worked out alone (ADR 0064, ADR 0065): no model and no value for either, the
+      sensor on top of a divider read on an analogue pin, in place of the worksheet's capacitor
+- [x] The format: `{ kind: "lightDependentResistor", from, to }` and
+      `{ kind: "phototransistor", collector, emitter }`, read and checked field by field, refused in a
+      circuit with a supply
+- [x] The wiring check's rule, shared by both: one leg on 3V3(OUT), the collector for a
+      phototransistor, which is refused in backwards; the other straight on one analogue pin; one
+      resistor of 1 kΩ to 100 kΩ from it to ground; and nothing else on that pin
+- [x] The drawings: the light-dependent resistor's pale disc and its track, the phototransistor's
+      clear, flat-topped case, its chip and its leads inside, its rim flat on the emitter's side; their
+      four colours in `tokens.css`
+- [x] The page's words in English, French and Russian: the steps' sentences, the parts list's lines,
+      a note on each sensor and one on its resistor, and the test step picking them out
+- [x] `examples/light-sensor.ts` and `examples/phototransistor-sensor.ts`, in English and French, and
+      a test circuit for each, with a variant for every rule they are refused by
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -881,3 +903,12 @@ linked from the page (ADR 0063).
   each quarter turn, the legs' names along the side its legs leave by. The tutorial keeps the LED ring
   from the day before and lights it by the temperature; the example leaves the ring out, as the
   screen's left out what its tutorial kept.
+- 2026-11-29: M25, the light-dependent resistor and the phototransistor, worked out alone (ADR 0064,
+  ADR 0065), after a worksheet the owner chose. The worksheet is written for a Raspberry Pi, which
+  cannot read a voltage, so it times a 1 µF capacitor charging through the sensor on one pin. A Pico
+  can read a voltage, on GP27 among others, so the examples read the sensor there through a 10 kΩ
+  resistor, and the capacitor goes: emptying it on a pin was turned down by ADR 0051, and the
+  RP2350's erratum E9 bends the timing in dim light. A backwards phototransistor first also reported
+  its own resistor as no one's; a resistor from either of a sensor's legs to ground is now the
+  sensor's. Its case was drawn see-through at first, and the holes behind it read as part of it, so
+  it is opaque, its leads inside drawn faint.

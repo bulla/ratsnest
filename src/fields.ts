@@ -268,6 +268,8 @@ const PART_FIELDS: Readonly<Record<string, readonly string[]>> = {
   pir: ["kind", "name", "power", "output", "ground"],
   lcd: ["kind", "name", "power", "ground", "data", "clock"],
   temperatureSensor: ["kind", "model", "power", "data", "ground", "clock"],
+  lightDependentResistor: ["kind", "from", "to"],
+  phototransistor: ["kind", "collector", "emitter"],
 };
 
 /** The parts a circuit with a supply may hold: no buzzer, RGB LED or ring, which need a Pico. */
@@ -419,6 +421,14 @@ function partProblems(part: Record_, fields: Fields, ids: Ids, supplied: boolean
     case "temperatureSensor":
       fields.oneOf("model", TEMPERATURE_SENSOR_NAMES);
       for (const leg of ["power", "data", "ground", "clock"]) fields.hole(leg);
+      return;
+    case "lightDependentResistor":
+      fields.hole("from");
+      fields.hole("to");
+      return;
+    case "phototransistor":
+      fields.hole("collector");
+      fields.hole("emitter");
       return;
     case "slidePotentiometer": {
       const ohms = fields.required("ohms", "a value in ohms");

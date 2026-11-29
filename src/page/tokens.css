@@ -162,6 +162,13 @@
   --color-temperature-sensor: #2a2b2f;
   --color-temperature-sensor-grille: #0f1012;
   --color-temperature-sensor-ink: #ffffff;
+  /* A light-dependent resistor (ADR 0064): its pale face and the red-brown track across it, and a
+     phototransistor (ADR 0065): its clear case and the dark chip inside it. None of it is read, so
+     it holds no ratio. */
+  --color-light-dependent-resistor: #efe3c6;
+  --color-light-dependent-resistor-track: #a4402a;
+  --color-phototransistor: #dfe9ef;
+  --color-phototransistor-chip: #1f2328;
   /* A carbon resistor's body, and the resistor colour code. Band N is digit N, black 0 to white
      9, and gold is the 5% tolerance band. A code, not a palette: a reader reads the value off the
      part by these. */
