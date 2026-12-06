@@ -1,4 +1,19 @@
 {
+  "BarGraphPart.board": [
+    "optional 2"
+  ],
+  "BarGraphPart.colour": [
+    "required LedColour"
+  ],
+  "BarGraphPart.column": [
+    "required number"
+  ],
+  "BarGraphPart.kind": [
+    "required \"barGraph\""
+  ],
+  "BarGraphPart.segments": [
+    "required number"
+  ],
   "Button.colour": [
     "required ButtonColour"
   ],
@@ -47,6 +62,18 @@
   "BuzzerPart.plus": [
     "required Hole"
   ],
+  "CeramicPart.from": [
+    "required Hole"
+  ],
+  "CeramicPart.kind": [
+    "required \"ceramic\""
+  ],
+  "CeramicPart.nanofarads": [
+    "required number"
+  ],
+  "CeramicPart.to": [
+    "required Hole"
+  ],
   "CircuitBase.credit": [
     "optional Text"
   ],
@@ -76,7 +103,9 @@
   ],
   "command generate --format": [
     "html",
-    "svg"
+    "svg",
+    "png",
+    "webp"
   ],
   "command generate --language": [
     "en",
@@ -108,8 +137,62 @@
   "command update --version": [
     "<version>"
   ],
+  "DiodePart.anode": [
+    "required Hole"
+  ],
+  "DiodePart.cathode": [
+    "required Hole"
+  ],
+  "DiodePart.kind": [
+    "required \"diode\""
+  ],
+  "DiodePart.model": [
+    "required DiodeModel"
+  ],
+  "DipSwitchPart.board": [
+    "optional 2"
+  ],
+  "DipSwitchPart.column": [
+    "required number"
+  ],
+  "DipSwitchPart.kind": [
+    "required \"dipSwitch\""
+  ],
+  "DipSwitchPart.switches": [
+    "required number"
+  ],
+  "ElectrolyticPart.kind": [
+    "required \"electrolytic\""
+  ],
+  "ElectrolyticPart.microfarads": [
+    "required number"
+  ],
+  "ElectrolyticPart.minus": [
+    "required Hole"
+  ],
+  "ElectrolyticPart.plus": [
+    "required Hole"
+  ],
   "format": [
     "2"
+  ],
+  "LcdPart.clock": [
+    "required Hole"
+  ],
+  "LcdPart.data": [
+    "required Hole"
+  ],
+  "LcdPart.ground": [
+    "required Hole"
+  ],
+  "LcdPart.kind": [
+    "required \"lcd\""
+  ],
+  "LcdPart.name": [
+    "required Text"
+  ],
+  "LcdPart.power": [
+    "required Hole"
   ],
   "LedPart.anode": [
     "required Hole"
@@ -123,6 +206,33 @@
   "LedPart.led": [
     "required string"
   ],
+  "Library.files": [
+    "required readonly string[]"
+  ],
+  "Library.name": [
+    "required string"
+  ],
+  "Library.url": [
+    "required string"
+  ],
+  "LightDependentResistorPart.from": [
+    "required Hole"
+  ],
+  "LightDependentResistorPart.kind": [
+    "required \"lightDependentResistor\""
+  ],
+  "LightDependentResistorPart.to": [
+    "required Hole"
+  ],
+  "PhototransistorPart.collector": [
+    "required Hole"
+  ],
+  "PhototransistorPart.emitter": [
+    "required Hole"
+  ],
+  "PhototransistorPart.kind": [
+    "required \"phototransistor\""
+  ],
   "PicoCircuit extends": [
     "CircuitBase"
   ],
@@ -135,6 +245,9 @@
   "PicoCircuit.leds": [
     "optional readonly Led[]"
   ],
+  "PicoCircuit.libraries": [
+    "optional readonly Library[]"
+  ],
   "PicoCircuit.script": [
     "required Text"
   ],
@@ -143,6 +256,21 @@
   ],
   "PicoSetup.kind": [
     "required \"pico\""
+  ],
+  "PirPart.ground": [
+    "required Hole"
+  ],
+  "PirPart.kind": [
+    "required \"pir\""
+  ],
+  "PirPart.name": [
+    "required Text"
+  ],
+  "PirPart.output": [
+    "required Hole"
+  ],
+  "PirPart.power": [
+    "required Hole"
   ],
   "PlainLed.colour": [
     "required LedColour"
@@ -170,6 +298,18 @@
   ],
   "Resistor.to": [
     "required Hole"
+  ],
+  "ResistorArrayPart.common": [
+    "required Hole"
+  ],
+  "ResistorArrayPart.kind": [
+    "required \"resistorArray\""
+  ],
+  "ResistorArrayPart.ohms": [
+    "required number"
+  ],
+  "ResistorArrayPart.resistors": [
+    "required number"
   ],
   "RgbLed.colour": [
     "required \"rgb\""
@@ -217,6 +357,33 @@
     "required string"
   ],
   "RingPart.power": [
+    "required Hole"
+  ],
+  "SlidePotentiometerPart.end": [
+    "required Hole"
+  ],
+  "SlidePotentiometerPart.kind": [
+    "required \"slidePotentiometer\""
+  ],
+  "SlidePotentiometerPart.ohms": [
+    "required number"
+  ],
+  "SlidePotentiometerPart.otherEnd": [
+    "required Hole"
+  ],
+  "SlidePotentiometerPart.wiper": [
+    "required Hole"
+  ],
+  "SlideSwitchPart.kind": [
+    "required \"slideSwitch\""
+  ],
+  "SlideSwitchPart.left": [
+    "required Hole"
+  ],
+  "SlideSwitchPart.middle": [
+    "required Hole"
+  ],
+  "SlideSwitchPart.right": [
     "required Hole"
   ],
   "Step.note": [
@@ -267,6 +434,39 @@
   "SupplySetup.volts": [
     "required 3 | 3.7 | 4.5 | 5"
   ],
+  "TemperatureSensorPart.clock": [
+    "required Hole"
+  ],
+  "TemperatureSensorPart.data": [
+    "required Hole"
+  ],
+  "TemperatureSensorPart.ground": [
+    "required Hole"
+  ],
+  "TemperatureSensorPart.kind": [
+    "required \"temperatureSensor\""
+  ],
+  "TemperatureSensorPart.model": [
+    "required TemperatureSensorModel"
+  ],
+  "TemperatureSensorPart.power": [
+    "required Hole"
+  ],
+  "TransistorPart.base": [
+    "required Hole"
+  ],
+  "TransistorPart.collector": [
+    "required Hole"
+  ],
+  "TransistorPart.emitter": [
+    "required Hole"
+  ],
+  "TransistorPart.kind": [
+    "required \"transistor\""
+  ],
+  "TransistorPart.model": [
+    "required TransistorModel"
+  ],
   "type BoardHole": [
     "`${\"top\" | \"bottom\"}${\"+\" | \"-\"}${number}`",
     "`${Row}${number}`"
@@ -286,6 +486,11 @@
   "type Circuit": [
     "PicoCircuit",
     "SupplyCircuit"
+  ],
+  "type DiodeModel": [
+    "1N4001",
+    "1N4007",
+    "1N4148"
   ],
   "type GpioPin": [
     "{ readonly kind: \"gpio\"; readonly gpio: number }"
@@ -316,12 +521,26 @@
     "yellow"
   ],
   "type Part": [
+    "BarGraphPart",
     "ButtonPart",
     "BuzzerPart",
+    "CeramicPart",
+    "DiodePart",
+    "DipSwitchPart",
+    "ElectrolyticPart",
+    "LcdPart",
     "LedPart",
+    "LightDependentResistorPart",
+    "PhototransistorPart",
+    "PirPart",
     "Resistor",
+    "ResistorArrayPart",
     "RgbLedPart",
     "RingPart",
+    "SlidePotentiometerPart",
+    "SlideSwitchPart",
+    "TemperatureSensorPart",
+    "TransistorPart",
     "Wire"
   ],
   "type RgbPin": [
@@ -343,8 +562,15 @@
     "PicoSetup",
     "SupplySetup"
   ],
+  "type TemperatureSensorModel": [
+    "DHT20"
+  ],
   "type Text": [
     "{ readonly [language in Language]?: string }"
+  ],
+  "type TransistorModel": [
+    "2N3904",
+    "2N3906"
   ],
   "type WireRole": [
     "ground",
