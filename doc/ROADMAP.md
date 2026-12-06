@@ -33,7 +33,7 @@ LED bar graph and the resistor array, five segments each lit from a pin of its o
 (ADR 0058, ADR 0059), and the character LCD on I2C, its script's library linked from its page, M23
 (ADR 0060 to ADR 0062). The DHT20 temperature and humidity sensor, read on the same I2C pins, is M24
 (ADR 0063), and the light-dependent resistor and the phototransistor, each read on GP27, M25
-(ADR 0064, ADR 0065).
+(ADR 0064, ADR 0065). M13 to M25 are released together in 0.2.1.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
