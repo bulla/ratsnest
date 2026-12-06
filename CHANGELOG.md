@@ -10,6 +10,8 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-06
+
 ### Added
 
 - `rnest generate --format png` and `--format webp` write a circuit's drawing as a picture, for
