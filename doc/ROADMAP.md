@@ -34,8 +34,8 @@ LED bar graph and the resistor array, five segments each lit from a pin of its o
 (ADR 0060 to ADR 0062). The DHT20 temperature and humidity sensor, read on the same I2C pins, is M24
 (ADR 0063), and the light-dependent resistor and the phototransistor, each read on GP27, M25
 (ADR 0064, ADR 0065). M13 to M25 are released together in 0.2.1. The SR latch, two transistors
-holding one light or the other, the owner's first circuit from a video, is M26 (ADR 0066), not
-released yet.
+holding one light or the other, the owner's first circuit from a video, is M26 (ADR 0066), with
+each part's label past the end nearer to it on a board with a supply (ADR 0067), not released yet.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
@@ -211,4 +211,4 @@ file's Log.
 | M23       | The character LCD on I2C, beside the board, and the libraries a script needs, linked        | 0060, 0061, 0062                        |
 | M24       | The DHT20 temperature and humidity sensor, in the board, read over I2C                      | 0063                                    |
 | M25       | The light-dependent resistor and the phototransistor, each read on an analogue pin          | 0064, 0065                              |
-| M26       | The SR latch: two transistors hold one light or the other, set and reset by two buttons     | 0066                                    |
+| M26       | The SR latch: two transistors hold one light or the other, set and reset by two buttons     | 0066, 0067                              |

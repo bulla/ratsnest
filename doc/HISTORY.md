@@ -519,6 +519,8 @@ button that switches no light by being held.
       the parts could go, scored by `ratsnest check`, and a test circuit with a variant for every
       rule it is refused by
 - [x] The `circuit` skill's knowledge of the latch
+- [x] At the owner's asking, each side's labels on its own side: on a board with a supply, a part's
+      label past the end nearer to it, packed back from the supply's cell and leads (ADR 0067)
 
 ## Log
 
@@ -940,3 +942,11 @@ button that switches no light by being held.
   flasher's by what joins its base to the other collector. The first layout crowded a value tag at
   0° and two at 90°; a search over a thousand layouts, each checked, found two dozen clear at every
   turn, all with the transistors in columns 7 and 21.
+  The owner then asked for SET's and the green light's labels on one side and RESET's and the red
+  light's on the other. A circuit cannot say where its labels go, so the engine does it for every
+  circuit with a supply: a label goes past the end nearer its part, as a second board's already did,
+  since the reason the first board kept the far end was the Pico's cable (ADR 0067). The first try
+  put SET's label on the cell at 270°; kept off it, its leader crossed the cell's leads, as BTN1's did
+  on the battery and button; packed back before the cell, none does. The test that keeps labels off
+  the cell first read only each label's anchor, and passed without the fix; it measures their words
+  now.

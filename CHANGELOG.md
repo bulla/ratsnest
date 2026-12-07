@@ -20,6 +20,13 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   light by being held. The `circuit` skill knows the latch, and `examples/sr-latch.ts` is one, on
   three AA batteries, SET lighting a green LED and RESET a red one.
 
+### Changed
+
+- On a board with a supply, a part's label goes past whichever end of the board is nearer to it, by
+  its middle column, as a second board's part's does, rather than always past the far end. The labels
+  past the near end keep off the supply's cell and leads. Every drawing of a circuit with a supply
+  whose parts are on the board's left-hand half changes.
+
 ## [0.2.1] - 2026-12-06
 
 ### Added

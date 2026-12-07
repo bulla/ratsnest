@@ -373,10 +373,13 @@ tutorial the person follows, or from the library's own page, never guessed.
   ],
   ```
 
-A light's leader rises over the lights, buttons, transistors and capacitors between it and its label,
-each to a lane of its own (ADR 0047, ADR 0050), but a button's runs straight along the channel. So
-put the lights that stand in row f or g further from the board's far end than every button, and keep
-the top half above them free; a light in row h or i may stand past the buttons, under their leaders.
+A part's label goes past the board's far end, beside a Pico, and with a supply past whichever end is
+nearer to it, by its middle column, 1 to 15 the near end (ADR 0067). A light's leader rises over the
+lights, buttons, transistors and capacitors between it and its label, each to a lane of its own
+(ADR 0047, ADR 0050), but a button's runs straight along the channel. So put the lights that stand
+in row f or g further from their label's end than every button whose label is past that end, and
+keep the top half above them free; a light in row h or i may stand past the buttons, under their
+leaders.
 
 ## Its credit (ADR 0035)
 

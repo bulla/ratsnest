@@ -241,7 +241,7 @@ describe("the end a label goes past (ADR 0024, ADR 0027)", () => {
     dataIn: `${board}f${first + 3}`,
   });
 
-  it("is the far end for every part on the first board, however near the USB it is", () => {
+  it("is the far end for every part on the first board, however near the USB it is, beside a Pico", () => {
     expect(labelEndOf(rgbAt(22, ""))).toBe("far");
     expect(labelEndOf({ kind: "led", led: "red", anode: "a1", cathode: "b1" })).toBe("far");
   });

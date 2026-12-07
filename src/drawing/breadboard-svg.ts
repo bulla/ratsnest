@@ -701,6 +701,26 @@ function drawSupply(supply: DrawnSupply): string {
   return `<g class="part" data-g="${supply.group}" data-kind="supply">${out.join("")}</g>`;
 }
 
+/**
+ * The box a supply takes beside the board's near end, its cell and its leads, at 0°: what a label
+ * past that end keeps off (ADR 0067).
+ */
+function supplyBoxOf(supply: DrawnSupply): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+} {
+  const leads = supplyLeadsOf(supply.rails);
+  const plus = holeCentre(leads.plus);
+  const minus = holeCentre(leads.minus);
+  const middle = (plus.y + minus.y) / 2;
+  const top = Math.min(middle - CELL.h / 2, plus.y, minus.y) - 0.5;
+  const bottom = Math.max(middle + CELL.h / 2, plus.y, minus.y) + 0.5;
+  const right = Math.max(plus.x, minus.x) + 0.5;
+  return { x: CELL.x, y: top, w: right - CELL.x, h: bottom - top };
+}
+
 /** How tall a pin's tag is, and how far a second row of them sits from the first. */
 const TAG_CHIP_HEIGHT_MM = 1.95;
 const TAG_ROW_MM = TAG_CHIP_HEIGHT_MM + 0.3;
@@ -3035,7 +3055,7 @@ const SECOND_BOARD_NEAR_HALF = (COLUMNS + 1) / 2;
 
 export function labelEndOf(part: Part): LabelEnd {
   const legs = legsOf(part);
-  if (!legs.some(isOnSecondBoard)) return "far";
+  if (pico && !legs.some(isOnSecondBoard)) return "far";
   const columns = legs.map((leg) => holeAt(leg).column);
   const middle = (Math.min(...columns) + Math.max(...columns)) / 2;
   return middle <= SECOND_BOARD_NEAR_HALF ? "near" : "far";
@@ -3317,6 +3337,20 @@ const bendOf = (leader: Leader): Point => ({
   y: leader.run.y,
 });
 
+/** A box on the board's own drawing, as it lands on the page once the board is turned. */
+function turnedBox(box: { x: number; y: number; w: number; h: number }): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+} {
+  const a = turned({ x: box.x, y: box.y }, turn);
+  const b = turned({ x: box.x + box.w, y: box.y + box.h }, turn);
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+}
+
 /**
  * Where each label past one end of the board stands, once the board is turned (ADR 0024, ADR 0027):
  * in a column beside that end when the board lies flat, and in a row above or below it when it
@@ -3327,6 +3361,7 @@ function labelPlaces(
   parts: readonly DrawnPart[],
   leaders: ReadonlyMap<DrawnPart, Leader>,
   end: LabelEnd,
+  avoid?: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
 ): Map<DrawnPart, LabelPlace> {
   const labelled = parts.flatMap((drawn) => {
     const leader = leaders.get(drawn);
@@ -3338,13 +3373,18 @@ function labelPlaces(
   const corner = turned({ x: end === "far" ? BREADBOARD_WIDTH_MM : 0, y: 0 }, turn);
   const out = turned({ x: end === "far" ? 1 : -1, y: 0 }, turn);
   const places = new Map<DrawnPart, LabelPlace>();
+  // What the labels keep off, on the page: the supply beside the near end (ADR 0067).
+  const obstacle = avoid && turnedBox(avoid);
   if (!isStanding(turn)) {
     const x = corner.x + 3 * out.x;
     const anchor = out.x > 0 ? "start" : "end";
-    let previous = Number.NEGATIVE_INFINITY;
-    for (const { drawn, bend, width } of labelled.sort((a, b) => a.bend.y - b.bend.y)) {
-      const y = Math.max(bend.y, previous + LABEL_PITCH_MM);
-      previous = y;
+    const sorted = labelled.sort((a, b) => a.bend.y - b.bend.y);
+    const ys = spread(
+      sorted.map(({ bend }) => ({ at: bend.y, size: LABEL_PITCH_MM })),
+      obstacle && { from: obstacle.y - 1.1, to: obstacle.y + obstacle.h + 0.7 },
+    );
+    sorted.forEach(({ drawn, width }, index) => {
+      const y = ys[index] as number;
       places.set(drawn, {
         end: { x: x - 0.8 * out.x, y },
         title: { x, y: y - 0.3 },
@@ -3352,15 +3392,18 @@ function labelPlaces(
         anchor,
         box: { x: anchor === "end" ? x - width : x, y: y - 2.6, w: width, h: 5.6 },
       });
-    }
+    });
     return places;
   }
   const below = out.y > 0;
   const edge = corner.y + 3 * out.y;
-  let right = Number.NEGATIVE_INFINITY;
-  for (const { drawn, bend, width } of labelled.sort((a, b) => a.bend.x - b.bend.x)) {
-    const x = Math.max(bend.x, right + 1.5 + width / 2);
-    right = x + width / 2;
+  const sorted = labelled.sort((a, b) => a.bend.x - b.bend.x);
+  const xs = spread(
+    sorted.map(({ bend, width }) => ({ at: bend.x, size: width + 1.5 })),
+    obstacle && { from: obstacle.x - 0.75, to: obstacle.x + obstacle.w + 0.75 },
+  );
+  sorted.forEach(({ drawn, width }, index) => {
+    const x = xs[index] as number;
     // Below the board the title comes first, as everywhere; above it, the line is nearer the board.
     places.set(drawn, {
       end: { x, y: below ? edge - 0.6 : edge + 0.6 },
@@ -3369,8 +3412,44 @@ function labelPlaces(
       anchor: "middle",
       box: { x: x - width / 2, y: below ? edge : edge - 5, w: width, h: 5 },
     });
-  }
+  });
   return places;
+}
+
+/**
+ * Where labels in a line go, each as near its own place as the one before it lets it, in order,
+ * each `size` from the next, centre to centre. A stretch they keep off, the supply's (ADR 0067),
+ * parts them: those whose place is before its middle are packed back from its start, as far as they
+ * need, and the rest start past its end, so that no leader crosses the supply's leads.
+ */
+function spread(
+  labels: readonly { readonly at: number; readonly size: number }[],
+  off?: { readonly from: number; readonly to: number },
+): number[] {
+  const middle = off ? (off.from + off.to) / 2 : Number.POSITIVE_INFINITY;
+  const placed: number[] = [];
+  let previous = Number.NEGATIVE_INFINITY;
+  let gap = 0;
+  for (const { at, size } of labels) {
+    const before = at < middle;
+    const start =
+      !before && off && previous < off.to ? off.to + size / 2 : previous + (gap + size) / 2;
+    const value = Math.max(at, start);
+    placed.push(value);
+    previous = value;
+    gap = size;
+  }
+  if (!off) return placed;
+  // Those before the stretch, packed back from it where they run into it.
+  let bound = off.from;
+  for (let index = labels.length - 1; index >= 0; index -= 1) {
+    const label = labels[index] as { at: number; size: number };
+    if (label.at >= middle) continue;
+    const value = Math.min(placed[index] as number, bound - label.size / 2);
+    placed[index] = value;
+    bound = value - label.size / 2;
+  }
+  return placed;
 }
 
 /**
@@ -3623,7 +3702,12 @@ function drawTurned(drawing: Breadboard): string {
   // At 0° the far end's labels stand where they always have, by `labelHeights`; every other label is
   // placed past its end of the board (ADR 0027).
   const places = new Map([
-    ...labelPlaces(drawing.parts, leaders, "near"),
+    ...labelPlaces(
+      drawing.parts,
+      leaders,
+      "near",
+      drawing.supply ? supplyBoxOf(drawing.supply) : undefined,
+    ),
     ...(turn === 0 ? [] : labelPlaces(drawing.parts, leaders, "far")),
   ]);
   // At 0° the labels past the near end widen the picture to the left, and may reach past its top.
