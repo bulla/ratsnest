@@ -1,6 +1,6 @@
 # ADR 0027: Put a second board's part's label past the end nearer to it
 
-**Status:** Accepted · 2026-11-21
+**Status:** Accepted · 2026-11-21 · Amended by ADR-0067 (on a board with a supply, a part on the first board takes the end nearer to it too)
 
 ## Context
 
