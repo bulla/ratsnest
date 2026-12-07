@@ -36,6 +36,7 @@ const BORN_IN_FORMAT_2 = [
   "motion-light.ts",
   "one-light-or-the-other.ts",
   "phototransistor-sensor.ts",
+  "sr-latch.ts",
   "thermometer.ts",
   "transistor-switch.ts",
   "two-buttons-three-lights.ts",

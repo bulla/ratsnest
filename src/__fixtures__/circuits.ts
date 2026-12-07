@@ -23,7 +23,8 @@ export const SUPPLY_CREDIT = SKILL_SUPPLY_CREDIT.en;
  * (ADR 0053), the seventeenth a DIP switch whose switches go from ground to pins the Pico pulls
  * up (ADR 0054), the eighteenth a motion sensor beside the board, on jumpers, that lights a
  * light (ADR 0055, ADR 0056), and the nineteenth an LED bar graph whose segments each go to a pin of
- * their own and to ground through a resistor array (ADR 0058, ADR 0059).
+ * their own and to ground through a resistor array (ADR 0058, ADR 0059). The last has two lights
+ * that two transistors, crosswise, keep one or the other lit, each set by a button (ADR 0066).
  */
 export const FIXTURE_IDS = [
   "two-lights",
@@ -49,6 +50,7 @@ export const FIXTURE_IDS = [
   "sensor-on-i2c",
   "light-dependent-resistor-read",
   "phototransistor-read",
+  "two-lights-latched",
 ] as const;
 
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -800,6 +802,82 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         },
       ],
       test: "The green LED and the blue one flash in turn, the green one dark only for a moment.",
+    },
+  },
+  "two-lights-latched": {
+    circuit: {
+      name: "Two lights latched",
+      description:
+        "A blue light and a yellow one, which two 2N3904s, crosswise, keep one or the other lit, BTN1 lighting the blue one and BTN2 the yellow, on three AA batteries.",
+      credit: SUPPLY_CREDIT,
+      supply: { volts: 4.5, rails: "bottom" },
+      leds: [
+        { id: "blue", name: "blue LED", colour: "blue" },
+        { id: "yellow", name: "yellow LED", colour: "yellow" },
+      ],
+      buttons: [
+        { id: "left", name: "BTN1", colour: "blue" },
+        { id: "right", name: "BTN2", colour: "yellow" },
+      ],
+      buzzers: [],
+    },
+    layout: {
+      steps: [
+        {
+          title: "The left transistor",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f7", base: "f8", collector: "f9" },
+            { kind: "wire", from: "j7", to: "bottom-7", role: "ground" },
+          ],
+        },
+        {
+          title: "The blue LED",
+          parts: [
+            { kind: "led", led: "blue", anode: "f11", cathode: "f10" },
+            { kind: "wire", from: "j9", to: "j10", role: "signal" },
+            { kind: "resistor", ohms: 1000, from: "j11", to: "bottom+11" },
+          ],
+        },
+        {
+          title: "The right transistor",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f21", base: "f22", collector: "f23" },
+            { kind: "wire", from: "j21", to: "bottom-21", role: "ground" },
+          ],
+        },
+        {
+          title: "The yellow LED",
+          parts: [
+            { kind: "led", led: "yellow", anode: "f25", cathode: "f24" },
+            { kind: "wire", from: "j23", to: "j24", role: "signal" },
+            { kind: "resistor", ohms: 1000, from: "j25", to: "bottom+25" },
+          ],
+        },
+        {
+          title: "Two resistors crosswise",
+          parts: [
+            { kind: "resistor", ohms: 22000, from: "h9", to: "h22" },
+            { kind: "resistor", ohms: 22000, from: "i23", to: "i8" },
+          ],
+        },
+        {
+          title: "BTN1, from + to the left base",
+          parts: [
+            { kind: "button", button: "left", columns: [3, 5] },
+            { kind: "wire", from: "j5", to: "bottom+5", role: "power" },
+            { kind: "resistor", ohms: 22000, from: "g3", to: "g8" },
+          ],
+        },
+        {
+          title: "BTN2, from + to the right base",
+          parts: [
+            { kind: "button", button: "right", columns: [27, 29] },
+            { kind: "wire", from: "j27", to: "bottom+27", role: "power" },
+            { kind: "resistor", ohms: 22000, from: "g29", to: "g22" },
+          ],
+        },
+      ],
+      test: "Press BTN1 and let it go: the blue LED lights and stays lit, until BTN2 lights the yellow one instead.",
     },
   },
   "lights-kept-apart-by-diodes": {

@@ -112,9 +112,10 @@ A circuit with a supply:
   way, with no short when every button is held, red wires on +, black on − and yellow for the rest.
   On the 3 V supply, a blue, white, green, aqua, pink or purple light is refused: take 4.5 V.
 - **may have electrolytic capacitors, each keeping a light lit, two NPN transistors that flash
-  two lights, diodes on lights' ways, and slide switches lighting one light or another** (below).
+  two lights or latch one of them, diodes on lights' ways, and slide switches lighting one light or
+  another** (below).
 
-## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056)
+## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066)
 
 ratsnest knows a new part only in the use its example teaches, and refuses it anywhere else
 (ADR 0038). A part goes in its step as a resistor does, its legs named by what they are, with no
@@ -148,13 +149,23 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   ground, lit while the pin is low. Either way, the light has one resistor of 220 Ω to 1 kΩ. The case
   stands over the two rows above its legs, so reach each leg from the row below it, or from the row
   above its case.
-- **Two NPN transistors on a supply flash two lights** (ADR 0046), and are the only use a transistor
-  has there. Each one's emitter goes on −; its light from + to its collector, through one resistor
+- **Two NPN transistors on a supply flash two lights** (ADR 0046), or latch one of them (below),
+  and those are the only uses a transistor has there. Each one's emitter goes on −; its light from + to its collector, through one resistor
   of 220 Ω to 1 kΩ; its base from + through one resistor of 10 kΩ to 100 kΩ; and one electrolytic
   capacitor from the other transistor's collector to its base, its + leg towards the collector. The
   base resistor and that capacitor hold the transistor off for about 0.69 times the two, 0.1 s to
   5 s. A circuit that tests a capacitor places that one in a step of its own and says so in the
   step's title. Standing everything in row f leaves the rows below for the wiring.
+- **Two NPN transistors on a supply latch one light or the other** (ADR 0066), an SR latch: a set
+  button lights one, a reset button the other, and each stays lit once its button is let go. Each
+  transistor's emitter goes on −; its light from + to its collector, through one resistor of 220 Ω to
+  1 kΩ; its base from the other transistor's collector through one resistor of 10 kΩ to 100 kΩ; and
+  its base from + through a button and one resistor of 10 kΩ to 100 kΩ, with no way from + to it
+  that the button does not open. What tells a latch from a flasher is the part from the other
+  collector to the base: a resistor, or a capacitor. A latch's lights go on the collectors, never
+  under the emitters, as some tutorials have them: there a green light and a red one do not latch
+  alike. Keep the base resistors large, 47 kΩ in `sr-latch.ts`, so that the dark light, which
+  carries the other base's current, stays dark, and say in the `test` that it may glimmer.
 - **A diode**, on a supply, keeps a light's current one way (ADR 0049):
 
   ```ts

@@ -10,6 +10,16 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
+### Added
+
+- Two NPN transistors on a supply may now latch one light or the other, an SR latch: each one's
+  emitter on −, its light on its collector from + through 220 Ω to 1 kΩ, its base fed from the other
+  collector through 10 kΩ to 100 kΩ, and from + through a button and 10 kΩ to 100 kΩ. `rnest check`
+  tells a latch's half from a flasher's by the part from the other collector to its base, a resistor
+  or a capacitor, and holds each to its own rules; a latch's set and reset buttons need not switch a
+  light by being held. The `circuit` skill knows the latch, and `examples/sr-latch.ts` is one, on
+  three AA batteries, SET lighting a green LED and RESET a red one.
+
 ## [0.2.1] - 2026-12-06
 
 ### Added

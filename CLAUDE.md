@@ -34,7 +34,9 @@ the other, the sixth (M19), the slide potentiometer, read across both breadboard
 the LED bar graph and the resistor array, a segment lit from each pin, the ninth (M22), and the
 character LCD on I2C, its script's library linked from its page, the tenth (M23), and the DHT20
 temperature sensor, read on the same pins, the eleventh (M24), and the light-dependent resistor and
-the phototransistor, each read on an analogue pin, the twelfth (M25), M13 to M25 released together in 0.2.1.
+the phototransistor, each read on an analogue pin, the twelfth (M25), M13 to M25 released together
+in 0.2.1, and the SR latch, two transistors holding one light or the other, a transistor's second use
+on a supply (M26).
 M6 waits on the owner, for a reader of Russian; the roadmap's Open points say what it needs, in
 [`doc/ROADMAP.md`](doc/ROADMAP.md).
 
@@ -245,7 +247,8 @@ there.
 │                        `counting-screen.ts`, with an LCD and its library (ADR 0060 to ADR 0062),
 │                        and `thermometer.ts`, with a temperature sensor (ADR 0063), and
 │                        `light-sensor.ts` and `phototransistor-sensor.ts`, with a light sensor
-│                        each (ADR 0064, ADR 0065): ratsnest's own,
+│                        each (ADR 0064, ADR 0065), and `sr-latch.ts`, two transistors latching
+│                        one light or the other (ADR 0066): ratsnest's own,
 │                        checked like anyone's, and in
 │                        `format-1/` the files the migration to format 2 is tested on, one for each
 │                        example older than format 2, left out of the type check (ADR 0014,
