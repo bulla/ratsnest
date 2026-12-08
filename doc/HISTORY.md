@@ -1055,3 +1055,11 @@ SET starting it again.
   that lie over no hole in use and cross nothing, found none on the bottom rows until RESET moved
   inside the latch, beside its transistor, and the buzzer one column left; then a diode in row h and
   a long jumper arching under the board to the flasher's base cleared every turn.
+- 2026-12-08: The Raspberry Pi Zero 2 W, by interview, in seven records (ADR 0071 to ADR 0077): a
+  third setup, `kind: "zero"`, lying past the board's bottom edge, joined to it by jumpers that name
+  its header pins by number and take their colour from them, tested by a `gpiozero` script run over
+  SSH. The owner chose the push button as its first circuit and the motion sensor as its second, and,
+  against the recommendation to allow only what those two hold, every part but the analogue ones,
+  the ones needing a library and the ring, so that a Zero is useful from the day it lands; a Zero
+  test circuit for each rule is what stands behind that. The work is two milestones, the board model
+  with every page the same (M30), then the Zero (M31).
