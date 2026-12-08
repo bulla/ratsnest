@@ -1,5 +1,6 @@
 import { ceramicCode } from "./ceramics";
 import {
+  BREADBOARD_SIZES,
   BUTTON_COLOURS,
   isSupplied,
   LED_COLOURS,
@@ -10,6 +11,7 @@ import {
 import { DIODE_NAMES } from "./diodes";
 import {
   BAR_GRAPH_SEGMENTS,
+  type BreadboardSize,
   DIP_SWITCHES,
   legsOf,
   type Part as Placed,
@@ -92,6 +94,11 @@ class Fields {
     private readonly object: Record_,
     private readonly path: string,
     private readonly problems: FieldProblem[],
+    /**
+     * The breadboard a circuit with a supply stands on, whose holes a hole is one of (ADR 0069), or
+     * nothing for a circuit with a Pico, which has the half-size one alone.
+     */
+    private readonly breadboard?: BreadboardSize,
   ) {}
 
   private at(key: string): string {
@@ -111,10 +118,10 @@ class Fields {
     return this.object[key];
   }
 
-  /** Every field the object has that it may not. */
-  only(keys: readonly string[], what: string): void {
+  /** Every field the object has that it may not, but those in `said`, refused already with a reason. */
+  only(keys: readonly string[], what: string, said: readonly string[] = []): void {
     for (const key of Object.keys(this.object)) {
-      if (!keys.includes(key)) {
+      if (!keys.includes(key) && !said.includes(key)) {
         this.problem(key, `is not a field of ${what}: it has ${quoted(keys)}`);
       }
     }
@@ -139,12 +146,21 @@ class Fields {
   hole(key: string): void {
     const value = this.required(key, "a hole");
     if (value === undefined) return;
-    if (typeof value !== "string" || !parseHole(value)) {
+    if (typeof value !== "string" || !parseHole(value, this.breadboard ?? "half")) {
       this.problem(
         key,
-        `is not a hole on a half-size breadboard: holes are named as it prints them, \`a21\` or \`top-19\`, and \`2:f5\` on a second one`,
+        this.breadboard === "full"
+          ? "is not a hole on a full-size breadboard: holes are named as it prints them, `a45` or `top-43`, from column 1 to 63, and its rails to column 59 (ADR 0069)"
+          : this.breadboard === "half" && typeof value === "string" && parseHole(value, "full")
+            ? 'is past column 30, where a half-size breadboard ends: a circuit with a supply may stand on a full-size one, by `breadboard: "full"` in its `setup` (ADR 0069)'
+            : "is not a hole on a half-size breadboard: holes are named as it prints them, `a21` or `top-19`, and `2:f5` on a second one",
       );
     }
+  }
+
+  /** Whether the object has a field, given or not. */
+  has(key: string): boolean {
+    return Object.hasOwn(this.object, key);
   }
 
   oneOf(key: string, values: readonly string[]): void {
@@ -180,7 +196,7 @@ class Fields {
         this.problems.push({ path, message: "is not an object" });
         return;
       }
-      item(new Fields(each, path, this.problems), index);
+      item(new Fields(each, path, this.problems, this.breadboard), index);
     });
   }
 }
@@ -272,12 +288,16 @@ const PART_FIELDS: Readonly<Record<string, readonly string[]>> = {
   phototransistor: ["kind", "collector", "emitter"],
 };
 
-/** The parts a circuit with a supply may hold: no buzzer, RGB LED or ring, which need a Pico. */
+/**
+ * The parts a circuit with a supply may hold: no RGB LED or ring, which need a Pico to drive them. Its
+ * buzzer is an active one, which needs nothing to play it (ADR 0068).
+ */
 const SUPPLY_PARTS = [
   "wire",
   "resistor",
   "led",
   "button",
+  "buzzer",
   "electrolytic",
   "transistor",
   "diode",
@@ -529,17 +549,25 @@ interface Ids {
 export function shapeProblems(data: unknown): FieldProblem[] {
   const problems: FieldProblem[] = [];
   if (!isRecord(data)) return [{ path: "", message: "is not an object" }];
-  const circuit = new Fields(data, "", problems);
   // What the board is set up with decides what every other field may be (ADR 0037), so a circuit
   // whose setup says nothing this engine knows is checked no further.
   const kind = setupKind(data, problems);
   if (kind === undefined) return problems;
-  // A circuit with a supply has no Pico (ADR 0032), and none of what a Pico drives or runs.
+  // A circuit with a supply has no Pico (ADR 0032), and none of what a Pico drives or runs. It may
+  // stand on a full-size breadboard, whose holes its parts' are then (ADR 0069).
   const supplied = kind === "supply";
+  // A board this engine does not know is refused on its own, and its holes held to the larger one,
+  // so that one mistake says one thing.
+  const said = (data.setup as Record_).breadboard;
+  const breadboard: BreadboardSize | undefined = supplied
+    ? said !== undefined && said !== "half"
+      ? "full"
+      : "half"
+    : undefined;
+  const circuit = new Fields(data, "", problems, breadboard);
   const setup = new Fields(data.setup as Record_, "setup", problems);
   if (supplied) {
     const needsPico: Readonly<Record<string, string>> = {
-      buzzers: "a buzzer needs a Pico to drive it",
       script: "it has no Pico to run a script, and its `test` says what to do instead",
       libraries: "it has no script to need a library",
     };
@@ -557,6 +585,7 @@ export function shapeProblems(data: unknown): FieldProblem[] {
         "credit",
         "leds",
         "buttons",
+        "buzzers",
         "steps",
         "test",
       ].concat(Object.keys(needsPico)),
@@ -581,7 +610,13 @@ export function shapeProblems(data: unknown): FieldProblem[] {
       ],
       "a circuit",
     );
-    setup.only(["kind"], "a Pico's setup");
+    if (setup.has("breadboard")) {
+      setup.problem(
+        "breadboard",
+        "is a supply's alone: a circuit with a Pico stands on a half-size breadboard, the Pico across its middle (ADR 0069)",
+      );
+    }
+    setup.only(["kind"], "a Pico's setup", ["breadboard"]);
   }
   circuit.text("name");
   circuit.text("description");
@@ -602,15 +637,23 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     else seen.set(id, path);
     into.add(id);
   };
-  /** A light's or a button's pin, which a circuit with a supply has none of (ADR 0032). */
-  const pinless = (fields: Fields, item: Record_, what: string) => {
+  /**
+   * A light's, a button's or a buzzer's pin, which a circuit with a supply has none of (ADR 0032,
+   * ADR 0068).
+   */
+  const pinless = (
+    fields: Fields,
+    item: Record_,
+    what: string,
+    keys = ["id", "name", "colour"],
+  ) => {
     if (Object.hasOwn(item, "pin")) {
       fields.problem(
         "pin",
         `is a pin, which ${what} in a circuit with a supply has none of: the supply powers it, so leave it out (ADR 0032)`,
       );
     }
-    fields.only(["id", "name", "colour", "pin"], what);
+    fields.only([...keys, "pin"], what);
   };
 
   circuit.list("leds", true, (fields, index) => {
@@ -647,15 +690,18 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     fields.oneOf("colour", BUTTON_COLOURS);
     if (!supplied) pinField(fields, "gpio", path, problems);
   });
-  if (!supplied) {
-    circuit.list("buzzers", true, (fields, index) => {
-      const path = pathOf("buzzers", index);
+  circuit.list("buzzers", true, (fields, index) => {
+    const path = pathOf("buzzers", index);
+    if (supplied) {
+      // An active buzzer, which the supply powers through a flasher's transistor (ADR 0068).
+      pinless(fields, (data.buzzers as Record_[])[index] as Record_, "a buzzer", ["id", "name"]);
+    } else {
       fields.only(["id", "name", "pin"], "a buzzer");
-      declare(fields, path, ids.buzzers);
-      fields.text("name");
-      pinField(fields, "gpio", path, problems);
-    });
-  }
+    }
+    declare(fields, path, ids.buzzers);
+    fields.text("name");
+    if (!supplied) pinField(fields, "gpio", path, problems);
+  });
 
   circuit.list("steps", false, (fields, index) => {
     fields.only(["title", "note", "parts"], "a step");
@@ -776,7 +822,7 @@ function setupKind(data: Record_, problems: FieldProblem[]): Setup["kind"] | und
  * ADR 0037).
  */
 function supplyProblems(fields: Fields): void {
-  fields.only(["kind", "volts", "rails"], "a supply's setup");
+  fields.only(["kind", "volts", "rails", "breadboard"], "a supply's setup");
   const volts = fields.required("volts", "the voltage it gives");
   if (volts !== undefined && !(SUPPLY_VOLTS as readonly unknown[]).includes(volts)) {
     fields.problem(
@@ -785,6 +831,7 @@ function supplyProblems(fields: Fields): void {
     );
   }
   fields.oneOf("rails", SUPPLY_RAILS);
+  if (fields.has("breadboard")) fields.oneOf("breadboard", BREADBOARD_SIZES);
 }
 
 /**
@@ -815,7 +862,7 @@ export function textsOf(circuit: Circuit): [string, Text][] {
     ...(circuit.credit ? [["credit", circuit.credit] as [string, Text]] : []),
     ...names("leds", circuit.leds),
     ...names("buttons", circuit.buttons),
-    ...(isSupplied(circuit) ? [] : names("buzzers", circuit.buzzers)),
+    ...names("buzzers", circuit.buzzers),
     ...circuit.steps.flatMap((step, index): [string, Text][] => [
       [pathOf(pathOf("steps", index), "title"), step.title],
       ...(step.note ? [[pathOf(pathOf("steps", index), "note"), step.note] as [string, Text]] : []),

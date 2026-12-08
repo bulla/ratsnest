@@ -1,6 +1,6 @@
 # ADR 0037: Say what every circuit's breadboard starts with, in its `setup`
 
-**Status:** Accepted · 2026-11-23 · Amends ADR-0032 (a supply's voltage and rails are in the circuit's `setup`), ADR-0034 (the two shapes are told apart by their `setup`) and ADR-0036 (format 2 carries the `setup`, and the migration from format 1 writes it) · Amended by ADR-0068 (a third `kind`, `"zero"`)
+**Status:** Accepted · 2026-11-23 · Amends ADR-0032 (a supply's voltage and rails are in the circuit's `setup`), ADR-0034 (the two shapes are told apart by their `setup`) and ADR-0036 (format 2 carries the `setup`, and the migration from format 1 writes it) · Amended by ADR-0071 (a third `kind`, `"zero"`)
 
 ## Context
 

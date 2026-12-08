@@ -1,6 +1,6 @@
 # ADR 0002: Draw a Pico 2 W on a half-size breadboard, and nothing else yet
 
-**Status:** Accepted · 2026-11-20 · Amended by ADR-0032 (a circuit has a Pico, or a supply in its place) · Amended by ADR-0068 (a Raspberry Pi Zero 2 W is a second board)
+**Status:** Accepted · 2026-11-20 · Amended by ADR-0032 (a circuit has a Pico, or a supply in its place), ADR-0069 (a circuit with a supply may stand on a full-size breadboard, its rails split halfway) and ADR-0071 (a Raspberry Pi Zero 2 W is a second board)
 
 ## Context
 

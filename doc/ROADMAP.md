@@ -35,7 +35,11 @@ LED bar graph and the resistor array, five segments each lit from a pin of its o
 (ADR 0063), and the light-dependent resistor and the phototransistor, each read on GP27, M25
 (ADR 0064, ADR 0065). M13 to M25 are released together in 0.2.1. The SR latch, two transistors
 holding one light or the other, the owner's first circuit from a video, is M26 (ADR 0066), with
-each part's label past the end nearer to it on a board with a supply (ADR 0067), not released yet.
+each part's label past the end nearer to it on a board with a supply (ADR 0067), and the flasher with
+a buzzer, an active buzzer beside a flasher's light, the second from that video, M27 (ADR 0068), and
+the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway, M28 (ADR 0069),
+and the Schottky diode, by which the latch stops the flasher beside it on that board, M29 (ADR 0070),
+none released yet.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
@@ -60,32 +64,32 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
 - [ ] The engine's Russian table read by the owner's friend, who reads Russian, before it ships
       (ADR 0010, ADR 0011)
 
-### M27: the board model, every page the same
+### M30: the board model, every page the same
 
 - [ ] One description of a board, the Pico 2 W's: its header, its usable GPIO, its 3V3 and 5V, and
       where it lies, read by the field checks, the wiring check, the drawing and the page, from
-      `pins.ts`, `netlist.ts`, `breadboard-svg.ts` and `page.ts` (ADR 0068, ADR 0072)
+      `pins.ts`, `netlist.ts`, `breadboard-svg.ts` and `page.ts` (ADR 0071, ADR 0075)
 - [ ] Every rule in the wiring check asking the board for its power and its pins, rather than naming
-      `3V3(OUT)` or `VBUS` (ADR 0072)
+      `3V3(OUT)` or `VBUS` (ADR 0075)
 - [ ] Every example's page, at every input, byte for byte what it was before
 
-### M28: the Raspberry Pi Zero 2 W
+### M31: the Raspberry Pi Zero 2 W
 
 - [ ] `ZeroSetup`, `ZeroCircuit` and the `jumper` part in the format, and their field checks: the
       header pin's number, the BCM GPIO a light or a button names, and the parts a Zero refuses
-      (ADR 0068, ADR 0070, ADR 0072)
+      (ADR 0071, ADR 0073, ADR 0075)
 - [ ] The Zero's header as a table, and the wiring check's Zero: its jumpers joined to its lights and
       buttons, GPIO 0 and 1 refused, no button on GPIO 2 or 3, and 5V only where VBUS may go
-      (ADR 0070)
+      (ADR 0073)
 - [ ] The Zero drawn from Raspberry Pi's published measurements, past the bottom edge, its used pins
-      named, its jumpers coloured by their pin, and `ATTRIBUTION.md` saying so (ADR 0069, ADR 0074)
+      named, its jumpers coloured by their pin, and `ATTRIBUTION.md` saying so (ADR 0072, ADR 0077)
 - [ ] The Zero's page in English, French and Russian: its first step, the drawing's introduction,
-      its parts list's lines, the shutdown note and "Test it over SSH" (ADR 0071, ADR 0073)
-- [ ] A Zero test circuit for each rule a Zero circuit can meet (ADR 0072)
+      its parts list's lines, the shutdown note and "Test it over SSH" (ADR 0074, ADR 0076)
+- [ ] A Zero test circuit for each rule a Zero circuit can meet (ADR 0075)
 - [ ] The `circuit` skill: a third setup to ask for, the Zero's default credit, and `gpiozero` for
-      each part (ADR 0071, ADR 0074)
+      each part (ADR 0074, ADR 0077)
 - [ ] `examples/zero-push-button.ts`, then the motion light on a Zero, its sensor past the top edge
-      (ADR 0068, ADR 0069)
+      (ADR 0071, ADR 0072)
 - [ ] Release 0.2.2, then both circuits in `rnest-circuits`
 
 ### M11: done, and 1.0.0
@@ -156,7 +160,9 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   followed, at the owner's asking, M22 (ADR 0058, ADR 0059), and the character LCD on I2C, with a
   circuit's libraries, M23 (ADR 0060 to ADR 0062), and the DHT20 temperature sensor, M24 (ADR 0063),
   and the light-dependent resistor and the phototransistor, M25 (ADR 0064, ADR 0065).
-  The SR latch, M26, brought no part, but a transistor's second use on a supply (ADR 0066).
+  The SR latch, M26, brought no part, but a transistor's second use on a supply (ADR 0066), and the
+  flasher with a buzzer, M27, the active buzzer on a supply, beside a flasher's light (ADR 0068),
+  and the Schottky diode, M29, by which a latch stops a flasher (ADR 0070).
   The next comes from Later when a circuit needs it, and brings, as each of those did, its part's
   drawing, its kind in the format and the field checks, one rule in the wiring check, the step's
   sentence and the parts list's line in English, French and Russian, an example and a test circuit,
@@ -176,8 +182,9 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   than `4.7 kΩ`. Translated, each example would be refused until those two pull-downs move. The
   engine's test circuit in three languages is refused for the same reason, on purpose (ADR 0011).
 
-- **The rest of the owner's video, "fun with transistors"**, one circuit at a time, as the SR latch
-  was (ADR 0066): each that needs a new part or a new use brings its record first.
+- **The rest of the owner's video, "fun with transistors"**, one circuit at a time, as the SR latch,
+  the flasher with a buzzer and the two joined through a diode were (ADR 0066, ADR 0068 to
+  ADR 0070): each that needs a new part or a new use brings its record first.
 
 ## Later
 
@@ -185,7 +192,8 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   public, built by GitHub Actions. Which variants it serves and whether it has an index that links
   them, which ADR 0004 would have to allow, is a record of its own.
 - **More parts, each when a circuit needs it** (ADR 0038): rotary potentiometers, toggle switches,
-  relays, MOSFETs, Zener and Schottky diodes, and film capacitors
+  relays, MOSFETs, Zener diodes, and film capacitors. A small signal Schottky diode, such as the
+  BAT43, joins the 1N5819 when a reader holds one (ADR 0070)
 - **Two parts on one I2C bus**, the DHT20 showing its readings on the LCD: the check now refuses
   anything else on either's SDA or SCL (ADR 0060, ADR 0063), and the first such circuit brings that
   use.
@@ -196,8 +204,9 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   sensor and a light on one Pico, its script lighting it below a reading it chooses (ADR 0064).
 - **The bar graph lit from the DIP switch**, at the owner's asking: both on the second breadboard,
   each switch lighting its segment, the tutorial's later activities (ADR 0054, ADR 0058).
-- **A full-size breadboard**, probably drawn standing up, and **other boards**: the rest of the Pico
-  family, and the original Zero W, whose header is the Zero 2 W's (ADR 0002, ADR 0003, ADR 0068)
+- **A full-size breadboard for a circuit with a Pico**, which a circuit with a supply has had since
+  M28 (ADR 0069), and **other boards**: the rest of the Pico family, and the original Zero W, whose header is the
+  Zero 2 W's (ADR 0002, ADR 0003, ADR 0071)
 - **Solid 2**, when something on a page has to change after it is made, such as a page that picks the
   four inputs and shows the result (ADR 0008)
 - **More languages**, each a table of the engine's sentences and its typography's rules (ADR 0010,
@@ -240,3 +249,6 @@ file's Log.
 | M24       | The DHT20 temperature and humidity sensor, in the board, read over I2C                      | 0063                                    |
 | M25       | The light-dependent resistor and the phototransistor, each read on an analogue pin          | 0064, 0065                              |
 | M26       | The SR latch: two transistors hold one light or the other, set and reset by two buttons     | 0066, 0067                              |
+| M27       | The flasher with a buzzer: an active buzzer beeps beside one of a flasher's two lights      | 0068                                    |
+| M28       | The full-size breadboard: a supply's circuit on 63 columns, each rail split halfway         | 0069                                    |
+| M29       | The Schottky diode: a latch stops a flasher through a 1N5819, on a full-size breadboard     | 0070                                    |

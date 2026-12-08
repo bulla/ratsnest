@@ -26,6 +26,7 @@ import {
 import {
   ARCH_LIFT_MM,
   type Breadboard,
+  buzzerBoxOf,
   clearTagOf,
   crowdingProblems,
   DISC_MM,
@@ -69,6 +70,11 @@ describe("a half-size breadboard's holes", () => {
     expect(parseHole("2:a31")).toBeUndefined();
     expect(printedName("2:f5")).toBe("f5");
     expect(printedName("f5")).toBe("f5");
+  });
+
+  it("stop at column 30, as a full-size board's go on to 63 (ADR 0069)", () => {
+    expect(parseHole("a31")).toBeUndefined();
+    expect(parseHole("a31", "full")).toEqual({ kind: "main", board: 1, row: "a", column: 31 });
   });
 
   it("are a board's own: nothing joins the second to the first but a jumper", () => {
@@ -1223,5 +1229,122 @@ describe("a bar graph across the channel and a resistor array standing over its 
     const hole = holeCentre("a24");
     expect(box.y + box.h).toBeLessThan(hole.y);
     expect(box.y).toBeGreaterThan(hole.y - 3 * 2.54);
+  });
+});
+
+describe("a buzzer standing in the board (ADR 0068)", () => {
+  const buzzer: Part = { kind: "buzzer", buzzer: "buzzer", plus: "f5", minus: "f8" };
+  if (buzzer.kind !== "buzzer") throw new Error("Not a buzzer");
+
+  it("stands over the channel and the rows above its legs, centred on them", () => {
+    const box = buzzerBoxOf(buzzer);
+    expect(box.x + box.w / 2).toBeCloseTo(
+      (holeCentre(buzzer.plus).x + holeCentre(buzzer.minus).x) / 2,
+      6,
+    );
+    // Short of row f, its legs' row, and over the channel and row e, up to row d.
+    expect(box.y + box.h).toBeLessThan(rowY("f"));
+    expect(box.y).toBeLessThan(rowY("e"));
+    expect(box.y).toBeGreaterThan(rowY("d"));
+  });
+
+  it("keeps a value tag off its body, even where that leaves the tag no room of its own", () => {
+    // On a standing board, the 220 Ω resistor's tag fits only where the buzzer stands, or on the
+    // 1 kΩ resistor's tag.
+    const resistors: Part[] = [
+      { kind: "resistor", ohms: 220, from: "h3", to: "h8" },
+      { kind: "resistor", ohms: 1000, from: "j8", to: "bottom+8" },
+    ];
+    expect(crowdingProblems(resistors, 90, formatOhms, false)).toEqual([]);
+    expect(crowdingProblems([buzzer, ...resistors], 90, formatOhms, false)).toEqual([
+      "the 220 Ω resistor from h3 to h8's value tag is on the 1 kΩ resistor from j8 to bottom+8's value tag",
+    ]);
+  });
+
+  it("has a light's leader rise over it, rather than run behind it (ADR 0050)", () => {
+    // A light with the buzzer between it and the end its label is past.
+    const light: Part = { kind: "led", led: "red", anode: "f20", cathode: "f21" };
+    const beside: Part = { kind: "buzzer", buzzer: "buzzer", plus: "f24", minus: "f27" };
+    if (beside.kind !== "buzzer") throw new Error("Not a buzzer");
+    const top = buzzerBoxOf(beside).y;
+    expect(leaderOf(light, [light, beside], [light])?.run.y).toBeGreaterThan(top);
+    expect(leaderOf(light, [light, beside], [light, beside])?.run.y).toBeLessThan(top);
+  });
+});
+
+describe("a full-size breadboard's holes (ADR 0069)", () => {
+  it("run to column 63, and its rails' to 59, in the half-size board's groups of five", () => {
+    expect(parseHole("j63", "full")).toEqual({ kind: "main", board: 1, row: "j", column: 63 });
+    expect(parseHole("bottom+31", "full")).toEqual({
+      kind: "rail",
+      board: 1,
+      rail: "bottom+",
+      column: 31,
+    });
+    expect(parseHole("top-59", "full")).toEqual({
+      kind: "rail",
+      board: 1,
+      rail: "top-",
+      column: 59,
+    });
+    for (const nonsense of ["a64", "a0", "bottom+30", "bottom+36", "top-60", "top+63", "2:a5"]) {
+      expect(parseHole(nonsense, "full"), nonsense).toBeUndefined();
+    }
+  });
+
+  it("split each rail into two strips, between columns 29 and 31, and nothing else", () => {
+    expect(stripOf("bottom+29")).toBe(stripOf("bottom+1"));
+    expect(stripOf("bottom+31")).toBe(stripOf("bottom+59"));
+    expect(stripOf("bottom+31")).not.toBe(stripOf("bottom+29"));
+    expect(stripOf("top-31")).not.toBe(stripOf("top-29"));
+    expect(stripOf("f45")).toBe(stripOf("j45"));
+    expect(stripOf("e45")).not.toBe(stripOf("f45"));
+  });
+});
+
+describe("a full-size breadboard, drawn (ADR 0069)", () => {
+  const parts = FIXTURES["two-lights-flashing-on-a-full-size-board"].layout.steps.flatMap(
+    (step) => [...step.parts],
+  );
+  const drawn = (
+    orientation: 0 | 90 | 180 | 270,
+    breadboard: "half" | "full" = "full",
+    placed: readonly Part[] = parts,
+  ) =>
+    drawBreadboard({
+      orientation,
+      parts: placed.map((part) => ({ part, group: "step-1" })),
+      tags: [],
+      supply: { rails: "bottom", label: "4.5 V", group: "supply", breadboard },
+      ledColour: () => "green",
+      buttonColour: () => "red",
+      title: "A full-size breadboard",
+      description: "A full-size breadboard.",
+    });
+  const count = (svg: string, piece: string) => svg.split(piece).length - 1;
+  const width = (svg: string) => Number(/viewBox="[^ ]+ [^ ]+ ([^ ]+)/.exec(svg)?.[1]);
+
+  it("has the 830 holes its print says, and twice the half-size board's width", () => {
+    const hole = 'fill="var(--color-breadboard-hole)"';
+    expect(count(drawn(0, "full", []), hole)).toBe(830);
+    expect(count(drawn(0, "half", []), hole)).toBe(400);
+    expect(width(drawn(0)) - width(drawn(0, "half"))).toBeCloseTo(BREADBOARD_WIDTH_MM);
+  });
+
+  it("numbers its columns to 60, and breaks each rail's line halfway, as a board that splits them prints it", () => {
+    const svg = drawn(0);
+    for (const column of [35, 45, 60]) expect(svg).toContain(`>${column}</text>`);
+    expect(svg).not.toContain(">65</text>");
+    for (const rail of ["rail-plus", "rail-minus"]) {
+      const strip = `stroke="var(--color-${rail})" stroke-width="0.4"`;
+      expect(count(svg, strip)).toBe(4);
+      expect(count(drawn(0, "half"), strip)).toBe(2);
+    }
+  });
+
+  it("keeps every tag clear at every quarter turn, its labels past its far end", () => {
+    for (const turn of [0, 90, 180, 270] as const) {
+      expect(crowdingProblems(parts, turn, formatOhms, false, "full")).toEqual([]);
+    }
   });
 });

@@ -522,6 +522,73 @@ button that switches no light by being held.
 - [x] At the owner's asking, each side's labels on its own side: on a board with a supply, a part's
       label past the end nearer to it, packed back from the supply's cell and leads (ADR 0067)
 
+### M27: the flasher with a buzzer
+
+M27 is done: the second circuit from the owner's video, a flasher of two 2N3904s whose two blue
+lights flash in turn on three AA batteries, with an active buzzer beside the left one that beeps each
+time it lights (ADR 0068). It brought a buzzer on a supply, an active one, and its one use there.
+
+- [x] The design, by simulation before any code: the one-capacitor circuit the owner saw does not
+      flash, the emitter-coupled flasher cannot drive a buzzer, and the two-capacitor flasher skips
+      beats with a buzzer unless a resistor from + to the buzzer's collector charges its capacitor
+      (ADR 0068)
+- [x] `buzzers` in a circuit with a supply, each naming no pin, and the parts list asking for an
+      active one there and a passive one on a Pico
+- [x] A buzzer on a supply held to its one use: its + leg on +, its other leg on a flasher's
+      transistor's collector, that transistor's base resistor 10 kΩ at most, and one resistor of
+      1 kΩ to 4.7 kΩ from + to that collector, accounted for as the buzzer's
+- [x] A light whose long leg is on + taken as the transistor's whose collector its short leg reaches,
+      before one its long leg reaches through a pull-up
+- [x] A buzzer's body kept clear by value tags, and risen over by a light's leader, as a capacitor's
+      can is
+- [x] `examples/flasher-with-a-buzzer.ts`, in English and French, and a test circuit with a variant
+      for every rule it is refused by
+- [x] The `circuit` skill's knowledge of the buzzer on a supply
+
+### M28: the full-size breadboard
+
+M28 is done: a circuit with a supply may stand on a full-size breadboard, 63 columns, each of its
+rails split halfway into two strips that a wire joins (ADR 0069). It brought no circuit of its own:
+the owner's next, the latch and the flasher side by side, needs it, and comes with the diode that
+joins them.
+
+- [x] The decision, before any code: a full-size board for a supply's circuit alone, its rails
+      modelled as split, since a layout correct on a split board is correct on one that is not
+      (ADR 0069), amending ADR 0002
+- [x] `breadboard: "full"` in a supply's `setup`, refused in a Pico's, and the field checks holding
+      every hole to the board the circuit says, a hole past column 30 on a half-size board saying
+      what would take it
+- [x] The wiring check's rails in two strips each on a full-size board, and a rail's right half that
+      a part uses but no wire joins to the supply said alone, as a short is
+- [x] The drawing: the board's width, its holes, its column numbers, its rails' lines broken
+      halfway, and its labels' ends, told which board it draws, as the crowding check is
+- [x] The parts list's line and the drawing's title for a full-size board, in English, French and
+      Russian
+- [x] A test circuit on the right half of a full-size board, and a variant for every rule it is
+      refused by
+- [x] The `circuit` skill's knowledge of the full-size board
+
+### M29: the Schottky diode, by which a latch stops a flasher
+
+M29 is done: a diode on a supply has a second use, from a flasher's transistor's base to a latch's
+collector, by which the latch stops the flasher, and the 1N5819 Schottky diode joins the models
+ratsnest knows for it (ADR 0070). Its example is the owner's circuit from the video, the SR latch
+and the flasher with a buzzer side by side on a full-size breadboard, RESET stopping the flasher and
+SET starting it again.
+
+- [x] The decision, before any code: the 1N5819 alone, its band towards the latch, on the buzzer's
+      transistor, and the latch's crosswise resistors 22 kΩ at most, from a simulation of every
+      choice (ADR 0070), amending ADR 0049 and ADR 0066
+- [x] The 1N5819 in the format's `DiodeModel`, and in the field checks, as a Schottky diode
+- [x] The wiring check's second use, and a variant refused by each of its rules: in backwards, not a
+      Schottky diode, a latch's resistor over 22 kΩ, and holding off the transistor without the
+      buzzer; a diode in neither use says both
+- [x] The parts list's line for a Schottky diode, and the note that says why the latch needs one,
+      in English, French and Russian, in place of the notes for a diode on a light's way
+- [x] `examples/latch-and-flasher.ts`, laid out clear of every tag at every turn, and a test circuit
+      on the same layout
+- [x] The `circuit` skill's knowledge of the 1N5819 and of the latch that stops a flasher
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -950,11 +1017,49 @@ button that switches no light by being held.
   on the battery and button; packed back before the cell, none does. The test that keeps labels off
   the cell first read only each label's anchor, and passed without the fix; it measures their words
   now.
-- 2026-12-08: The Raspberry Pi Zero 2 W, by interview, in seven records (ADR 0068 to ADR 0074): a
+- 2026-12-08: M27. The owner brought the next circuit from the same video, the latch joined through a
+  diode to a flasher with a buzzer, on a full-size breadboard, and asked for the flasher alone first,
+  then the two together, in separate pull requests. The owner saw one capacitor between the flasher's
+  halves and a resistor beside it, and asked for values that make it flash. Simulated in ngspice
+  before anything was written, no arrangement of one capacitor and one resistor on the latch
+  flashed, and the emitter-coupled flasher, which has one capacitor, stopped once it had a buzzer to
+  drive; the two-capacitor flasher of M16 drove it, but skipped a beat now and then, until a 1 kΩ
+  resistor from + to the buzzer's collector charged the capacitor beside it, which is likely the
+  resistor in the photo (ADR 0068). The simulation also needed fine steps: coarse ones made beats skip
+  that a fine run did not. The first wiring check took the right light for the left transistor's,
+  backwards, because its long leg on + reached the left collector through that resistor; a light now
+  belongs to the collector its short leg reaches. The first layout's 10 kΩ tag had nowhere to go
+  beside the buzzer's arching jumper, and a later one hid a tag under the buzzer at 90°, which the
+  crowding check had not seen, since a buzzer had stood alone on its only page; its body now keeps
+  tags off and lifts a light's leader, and the layout found has the buzzer at the board's left end,
+  its jumper lying flat, and the capacitors swapped so that no tag crowds at any turn.
+- 2026-12-08: M28. The latch and the flasher side by side, as the owner's video builds them, do not
+  fit on a half-size board, and ADR 0002 had refused a full-size one because many split their rails
+  halfway. Modelling the split rather than choosing a kind of board made the question go away: a
+  wire across the middle is needless on a board whose rails run through, and harmless (ADR 0069).
+  The drawing had read the half-size board's width as a constant in a dozen places, the labels'
+  margin and ends among them, and now asks the board it is drawing, set for the length of a drawing
+  as the Pico already was. The first wiring check on a rail's unjoined half said a dozen other things
+  as well, every part on it being off + or −; it now says that one thing, as a short does. The first
+  field check said the same of every hole past column 30 on a half-size board, and now says that a
+  supply's circuit may stand on a full-size one, which a Pico's cannot.
+- 2026-12-08: M29. Simulated first, a 1N4148 never stopped the flasher, and a Schottky diode did only
+  once the latch's crosswise resistors were 22 kΩ rather than ADR 0066's 47 kΩ: at a gain of 70 the
+  half that stopped the flasher could not hold its collector down on the flasher's base current as
+  well as its light's (ADR 0070). The simulation needed tight tolerances, or the latch flipped by
+  itself. Turned round in the simulation, the diode also kept the latch from holding its other light,
+  which the page's note now says. The two examples side by side on the full-size board, shifted by
+  thirty columns, crowded: a resistor in column 35 found its value tag exactly at the printed number's
+  margin, where the same resistor in column 5 had fitted, and every route for the diode near the
+  buzzer covered some tag. A search over every diode and jumper through a free column, keeping those
+  that lie over no hole in use and cross nothing, found none on the bottom rows until RESET moved
+  inside the latch, beside its transistor, and the buzzer one column left; then a diode in row h and
+  a long jumper arching under the board to the flasher's base cleared every turn.
+- 2026-12-08: The Raspberry Pi Zero 2 W, by interview, in seven records (ADR 0071 to ADR 0077): a
   third setup, `kind: "zero"`, lying past the board's bottom edge, joined to it by jumpers that name
   its header pins by number and take their colour from them, tested by a `gpiozero` script run over
   SSH. The owner chose the push button as its first circuit and the motion sensor as its second, and,
   against the recommendation to allow only what those two hold, every part but the analogue ones,
   the ones needing a library and the ring, so that a Zero is useful from the day it lands; a Zero
   test circuit for each rule is what stands behind that. The work is two milestones, the board model
-  with every page the same (M27), then the Zero (M28).
+  with every page the same (M30), then the Zero (M31).

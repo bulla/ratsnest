@@ -1,4 +1,4 @@
-# ADR 0070: Join the Zero to the board by jumpers, each naming its header pin by number
+# ADR 0073: Join the Zero to the board by jumpers, each naming its header pin by number
 
 **Status:** Accepted · 2026-12-08
 
@@ -9,7 +9,7 @@ GP16's hole, `{ kind: "wire", from: "a21", to: "a23", role: "signal" }`, and its
 wires to the rails that it writes as steps of its own. Its lights and buttons name their pin by what
 the script calls it, `pin: { kind: "gpio", gpio: 16 }`, and the wiring check joins the two.
 
-The Zero lies beside the board (ADR 0069), so none of its pins is in a hole. Its header prints no
+The Zero lies beside the board (ADR 0072), so none of its pins is in a hole. Its header prints no
 pin's name, only a square pad for pin 1, and a reader finds a pin by counting, or from a chart that
 gives each pin its header number and its BCM GPIO number. Its power pins come more than once: 3V3 on
 pins 1 and 17, 5V on pins 2 and 4, GND on pins 6, 9, 14, 20, 25, 30, 34 and 39.
@@ -71,4 +71,4 @@ GPIO17, to j21".
 - **The engine carries the Zero's header as a table**, forty rows of number, name and kind, which the
   check, the drawing and the page all read.
 - **The parts list counts the jumpers**, as female-to-male jumpers, from the circuit's jumper parts
-  (ADR 0073).
+  (ADR 0076).

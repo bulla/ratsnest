@@ -1,4 +1,4 @@
-# ADR 0071: Test a Zero circuit with a gpiozero script, run over SSH
+# ADR 0074: Test a Zero circuit with a gpiozero script, run over SSH
 
 **Status:** Accepted · 2026-12-08
 
@@ -46,7 +46,7 @@ chooses between `pip` and `apt` there.
 ## Consequences
 
 - **A Zero page cannot stand alone for a reader new to a Zero**: setting it up is behind a link.
-- **The parts that need a library are refused on a Zero** until that record (ADR 0072): the LCD and
+- **The parts that need a library are refused on a Zero** until that record (ADR 0075): the LCD and
   the DHT20 among them.
 - **The `circuit` skill writes `gpiozero` for each part a Zero may hold**, `RGBLED`, `TonalBuzzer`,
   `LEDBarGraph` and the rest, which is guidance in the skill, not the format.

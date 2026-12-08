@@ -1,4 +1,4 @@
-# ADR 0074: Draw the Zero from Raspberry Pi's published measurements
+# ADR 0077: Draw the Zero from Raspberry Pi's published measurements
 
 **Status:** Accepted · 2026-12-08
 
@@ -9,7 +9,7 @@ Ltd, under CC BY-SA 4.0, so the whole folder is CC BY-SA, by folder, and everyth
 ratsnest MIT (ADR 0018). The Pico is drawn from the millimetres of its datasheet's mechanical
 specification, in the look its pinout figure gave it.
 
-The Zero 2 W (ADR 0068) has a mechanical drawing on Raspberry Pi's product-information site, a PDF
+The Zero 2 W (ADR 0071) has a mechanical drawing on Raspberry Pi's product-information site, a PDF
 that gives its outline, its mounting holes, its header's place and its ports' in millimetres. No
 licence is stated for it, and the only claim of CC BY-SA found for Raspberry Pi's mechanical
 drawings was on a third party's site, about older boards.

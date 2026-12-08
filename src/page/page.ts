@@ -1,6 +1,7 @@
 import { ceramicCode } from "../ceramics";
 import type { ButtonColour, Layout, LedColour, PlainLed, ShownCircuit } from "../circuit";
-import { DIODE_NAMES, DIODES, type DiodeName } from "../diodes";
+import { breadboardOf } from "../circuit";
+import { DIODE_NAMES, DIODES, type DiodeName, SCHOTTKY_NAMES } from "../diodes";
 import {
   barGraphLegsOf,
   dipLegsOf,
@@ -34,6 +35,7 @@ import {
   ANALOGUE_GPIOS,
   BASE_OHMS_RANGE,
   CHARGE_OHMS_RANGE,
+  gatesOf,
   LIGHT_OHMS_RANGE,
   LIGHT_SENSOR_OHMS_RANGE,
   SUPPLY_BASE_OHMS_RANGE,
@@ -386,7 +388,9 @@ function componentPins(circuit: ShownCircuit): { name: string; gpio: number }[] 
     ...circuit.buttons.flatMap((button) =>
       button.pin ? [{ name: button.name, gpio: button.pin.gpio }] : [],
     ),
-    ...circuit.buzzers.map((buzzer) => ({ name: buzzer.name, gpio: buzzer.pin.gpio })),
+    ...circuit.buzzers.flatMap((buzzer) =>
+      buzzer.pin ? [{ name: buzzer.name, gpio: buzzer.pin.gpio }] : [],
+    ),
   ];
 }
 
@@ -431,7 +435,9 @@ function partsListHtml(
   const boards = usesSecondBoard(parts) ? 2 : 1;
   const items: [number, string][] = [
     [1, circuit.supply ? words.listSupply(circuit.supply.volts) : words.listPico],
-    [boards, words.listBreadboard(boards)],
+    breadboardOf(circuit) === "full"
+      ? [1, words.listFullBreadboard]
+      : [boards, words.listBreadboard(boards)],
   ];
   for (const part of parts) {
     if (part.kind === "led") items.push([1, words.listLed(escaped(names.led(part.led)))]);
@@ -463,7 +469,8 @@ function partsListHtml(
   }
   for (const part of parts) {
     if (part.kind === "buzzer") {
-      items.push([1, words.listBuzzer(escaped(names.buzzer(part.buzzer)))]);
+      // Active with a supply, which has nothing to play it a note (ADR 0068).
+      items.push([1, words.listBuzzer(escaped(names.buzzer(part.buzzer)), !!circuit.supply)]);
     }
   }
   const slides = parts.filter((p) => p.kind === "slideSwitch").length;
@@ -677,8 +684,13 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
       words.chargeResistor(words.ohms(low), words.ohms(high)),
     );
   }
-  if (diodeModelsOf(parts).length > 0)
+  // A diode on a light's way, and one by which a latch stops a flasher, each have their own notes
+  // (ADR 0049, ADR 0070).
+  const gates = gatesOf(parts);
+  if (parts.some((p) => p.kind === "diode" && !gates.includes(p))) {
     notes.push(words.diodePolarity, words.diodeAlike(DIODE_NAMES));
+  }
+  if (gates.length > 0) notes.push(words.diodeGate(SCHOTTKY_NAMES));
   notes.push(words.rowsLettered, circuit.supply ? words.supplyUnplug : words.unplug);
   return notes.map((note) => `<li>${escaped(note)}</li>`).join("");
 }
@@ -711,10 +723,22 @@ function drawingOf(circuit: ShownCircuit, layout: Layout, inputs: PageInputs): s
     ohms: words.ohms,
     parts: drawn,
     tags: supply ? [] : tagsOf(layout),
-    ...(supply ? { supply: { rails: supply.rails, label: volts, group: SUPPLY_GROUP } } : {}),
+    ...(supply
+      ? {
+          supply: {
+            rails: supply.rails,
+            label: volts,
+            group: SUPPLY_GROUP,
+            breadboard: breadboardOf(circuit),
+          },
+        }
+      : {}),
     ledColour,
     buttonColour: (button) => buttonColourOf(circuit, button),
-    title: words.drawingTitle(circuit.name, usesSecondBoard(parts) ? 2 : 1),
+    title:
+      breadboardOf(circuit) === "full"
+        ? words.fullDrawingTitle(circuit.name)
+        : words.drawingTitle(circuit.name, usesSecondBoard(parts) ? 2 : 1),
     description: [
       supply ? words.supplyIntro(volts, orientation) : words.drawingIntro(orientation),
       ...layout.steps.flatMap((step) =>

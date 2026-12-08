@@ -1,4 +1,4 @@
-# ADR 0073: Write the Zero's page: its first step, its parts, and its shutdown
+# ADR 0076: Write the Zero's page: its first step, its parts, and its shutdown
 
 **Status:** Accepted · 2026-12-08
 
@@ -10,8 +10,8 @@ USB points at the drawing's quarter turn (ADR 0003); the Pico and its cable in t
 to unplug the USB cable while the wiring changes; and a last step, "Test it from Thonny". A supply
 circuit's page has the supply's step last instead, and its own lines and note (ADR 0032).
 
-The Zero lies beside the board (ADR 0069), is joined to it by jumpers that name its header pins
-(ADR 0070), and is tested by a script run over SSH (ADR 0071). Pulling the power from a running
+The Zero lies beside the board (ADR 0072), is joined to it by jumpers that name its header pins
+(ADR 0073), and is tested by a script run over SSH (ADR 0074). Pulling the power from a running
 Linux system can corrupt its card, which a Pico never risks.
 
 ## Decision
@@ -56,7 +56,7 @@ Each is an engine sentence, in English, French and Russian, as the Pico's are.
 
 ## Consequences
 
-- **A Zero page is a Pico page's length**, its setup behind a link (ADR 0071).
+- **A Zero page is a Pico page's length**, its setup behind a link (ADR 0074).
 - **The engine's sentences grow by the Zero's**, in three languages; the Russian ones wait for the
   owner's reader of Russian, with M6's.
 - **The page says pin numbers the drawing prints names for**: the step names both, and the drawing

@@ -102,20 +102,28 @@ A circuit with a supply:
 
 - **declares `setup: { kind: "supply", volts, rails }`**, `rails` being `"top"` or `"bottom"`, and
   still ends `satisfies Circuit`;
-- **has plain lights and buttons, and they name no `pin`**: no buzzer, RGB LED or ring, which need a
-  Pico to drive them;
+- **has plain lights and buttons, and they name no `pin`**: no RGB LED or ring, which need a Pico
+  to drive them. Its buzzers, if any, are active ones, and name no `pin` either (ADR 0068);
 - **has no `script`**, and its `test`, which every circuit has, says what to do once the supply is
   connected, and what a working circuit then does;
 - **names no hole for the supply**: the engine puts its red lead in column 1 of the + rail and its
   black lead in column 1 of the − rail, so leave those two holes free;
+- **stands on a half-size breadboard, or on a full-size one** with `breadboard: "full"` in its
+  `setup`, when its parts do not fit on 30 columns or the request asks for one (ADR 0069). A
+  full-size board has 63 columns, its rails' holes in the same groups of five to column 59, and no
+  second board. **Each of its rails is split halfway**, between columns 29 and 31, as many such
+  boards are: a part on a rail's right half needs a wire joining that half to the left one, where
+  the supply's lead is, a red one from `bottom+29` to `bottom+31` and a black one from `bottom-29`
+  to `bottom-31` on the bottom rails, in a step of their own before the parts that use them;
 - **wires every light from + through one resistor of 220 Ω to 1 kΩ to −**, each button on a light's
   way, with no short when every button is held, red wires on +, black on − and yellow for the rest.
   On the 3 V supply, a blue, white, green, aqua, pink or purple light is refused: take 4.5 V.
 - **may have electrolytic capacitors, each keeping a light lit, two NPN transistors that flash
-  two lights or latch one of them, diodes on lights' ways, and slide switches lighting one light or
+  two lights or latch one of them, an active buzzer beside a flasher's light, diodes on lights' ways,
+  a Schottky diode by which a latch stops a flasher, and slide switches lighting one light or
   another** (below).
 
-## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066)
+## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066, ADR 0068, ADR 0070)
 
 ratsnest knows a new part only in the use its example teaches, and refuses it anywhere else
 (ADR 0038). A part goes in its step as a resistor does, its legs named by what they are, with no
@@ -166,6 +174,20 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   under the emitters, as some tutorials have them: there a green light and a red one do not latch
   alike. Keep the base resistors large, 47 kΩ in `sr-latch.ts`, so that the dark light, which
   carries the other base's current, stays dark, and say in the `test` that it may glimmer.
+- **An active buzzer on a supply beeps beside a flasher's light** (ADR 0068), and that is its only
+  use there. List it in `buzzers` with an `id` and a `name` and no `pin`, and place it as on a Pico:
+
+  ```ts
+  { kind: "buzzer", buzzer: "buzzer", plus: "f2", minus: "f5" },
+  ```
+
+  Its + leg goes on +, and its other leg on one flasher transistor's collector, beside that
+  transistor's light. That transistor's base resistor is 10 kΩ, so that it carries the buzzer too,
+  and one more resistor, of 1 kΩ to 4.7 kΩ, goes from + to the same collector: it charges the
+  capacitor that collector feeds while the buzzer is silent, or the beat skips. Its body is wide and
+  stands over the channel, so give it the board's end, as `flasher-with-a-buzzer.ts` does, and reach
+  its other leg from the row below with a yellow wire. Say in the `test` that one that only clicks is
+  a passive one.
 - **A diode**, on a supply, keeps a light's current one way (ADR 0049):
 
   ```ts
@@ -173,7 +195,8 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   ```
 
   Its model is one ratsnest knows: `1N4148`, a signal diode in orange glass, or `1N4001` or
-  `1N4007`, rectifiers in black; any of them does here. It lies as a resistor does, its legs three
+  `1N4007`, rectifiers in black, or `1N5819`, a Schottky diode in black (below); any of them does
+  here. It lies as a resistor does, its legs three
   holes apart or more, and goes on a light's way with its band, its cathode, towards −: between +
   and the light's resistor, between the resistor and the light, or between the light and −. Two
   buttons whose currents meet through a diode each keep apart what the other lights, as
@@ -181,6 +204,18 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   diode is refused, and on 3.7 V a blue, white, green, aqua, pink or purple one is. Its model goes on
   a tag beside it, as a resistor's value does, so leave it a row free on one side. On a Pico it has
   no use yet, and is refused.
+- **A Schottky diode lets a latch stop a flasher** (ADR 0070), the diode's second use on a supply:
+  its anode on the base of one of the flasher's transistors, and its band on the collector of one of
+  the latch's. While that latch half is on, its collector holds the flasher's base off, and the
+  flasher stops; set the other way, the latch lets it run. Its model is `1N5819`, a Schottky diode
+  in black, and no other: a `1N4148` takes too much to hold the base off. The latch's resistors from
+  each collector to the other base are 22 kΩ at most here, so that its half can carry the flasher's
+  base current as well as its light's. With a buzzer beside one of the flasher's lights, the diode
+  goes on that buzzer's transistor, so that the latch silences it. The latch and the flasher need a
+  full-size breadboard side by side, as `latch-and-flasher.ts` does: its RESET stands inside the
+  latch, and a long jumper arches under the board from the diode to the flasher's base, since the
+  rows near the buzzer leave the diode's tag nowhere. Say in the `test` what a diode in backwards
+  does: the flasher never stops, and the latch's other light lights only while its button is held.
 
 - **A ceramic capacitor**, on a Pico, is timed by two pins (ADR 0051):
 
@@ -374,7 +409,8 @@ tutorial the person follows, or from the library's own page, never guessed.
   ```
 
 A part's label goes past the board's far end, beside a Pico, and with a supply past whichever end is
-nearer to it, by its middle column, 1 to 15 the near end (ADR 0067). A light's leader rises over the
+nearer to it, by its middle column, 1 to 15 the near end, or 1 to 32 on a full-size board (ADR 0067,
+ADR 0069). A light's leader rises over the
 lights, buttons, transistors and capacitors between it and its label, each to a lane of its own
 (ADR 0047, ADR 0050), but a button's runs straight along the channel. So put the lights that stand
 in row f or g further from their label's end than every button whose label is past that end, and

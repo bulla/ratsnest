@@ -37,12 +37,17 @@ export function shownIn(
     buttons: (circuit.buttons ?? []).map(named),
   };
   if (isSupplied(circuit)) {
-    // A circuit with a supply has no Pico, and so no script and no buzzer (ADR 0032).
+    // A circuit with a supply has no Pico, and so no script, and its buzzers are active ones, which
+    // name no pin (ADR 0032, ADR 0068).
     return {
       circuit: {
         ...shown,
-        supply: { volts: circuit.setup.volts, rails: circuit.setup.rails },
-        buzzers: [],
+        supply: {
+          volts: circuit.setup.volts,
+          rails: circuit.setup.rails,
+          ...(circuit.setup.breadboard ? { breadboard: circuit.setup.breadboard } : {}),
+        },
+        buzzers: (circuit.buzzers ?? []).map(named),
       },
       layout: { steps, test: say(circuit.test) },
     };

@@ -19,6 +19,31 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   or a capacitor, and holds each to its own rules; a latch's set and reset buttons need not switch a
   light by being held. The `circuit` skill knows the latch, and `examples/sr-latch.ts` is one, on
   three AA batteries, SET lighting a green LED and RESET a red one.
+- A circuit with a supply may now list `buzzers`, each an active buzzer, which names no pin. Its one
+  use is beside a flasher's light: its + leg on +, its other leg on that light's transistor's
+  collector, that transistor's base resistor 10 kΩ, and one resistor of 1 kΩ to 4.7 kΩ from + to the
+  same collector, which keeps the beat regular. `rnest check` holds a buzzer on a supply to these
+  rules, and the parts list asks for an active buzzer with a supply and a passive one on a Pico. The
+  `circuit` skill knows it, and `examples/flasher-with-a-buzzer.ts` is one: two blue LEDs flashing in
+  turn on three AA batteries, the buzzer beeping with the left one.
+- A circuit with a supply may now stand on a full-size breadboard, by `breadboard: "full"` in its
+  `setup`: 63 columns, its rails' holes in groups of five to column 59, and each rail split halfway,
+  between columns 29 and 31, as many such boards are. `rnest check` takes holes past column 30 on a
+  full-size board alone, and says so of one on a half-size board, and refuses a part on a rail's
+  right half that no wire joins to its left half, where the supply's lead is. Its drawing is twice
+  as wide, its rails' lines broken halfway and its columns numbered to 60, and its parts list asks
+  for one full-size breadboard, 830 points, saying what the wires across the rails' middle are for.
+  The `circuit` skill knows it. A circuit with a Pico stays on a half-size board.
+- A diode on a supply may now go from a flasher's transistor's base to a latch's collector, its band
+  towards the latch, by which the latch stops the flasher. The 1N5819 Schottky diode joins the
+  diodes ratsnest knows for it, since a 1N4148 takes too much to hold the flasher's base off; on a
+  light's way it does as the others do. `rnest check` refuses there any other model, a diode in
+  backwards, a latch whose resistors from each collector to the other base are over 22 kΩ, and, with
+  a buzzer beside the flasher's light, a diode that holds off the other transistor and leaves the
+  buzzer sounding. The page lists it as a Schottky diode and says why the latch needs one. The
+  `circuit` skill knows it, and `examples/latch-and-flasher.ts` is one: the SR latch and the flasher
+  with a buzzer side by side on a full-size breadboard, RESET stopping the flasher and SET starting
+  it again.
 
 ### Changed
 
@@ -26,6 +51,10 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   its middle column, as a second board's part's does, rather than always past the far end. The labels
   past the near end keep off the supply's cell and leads. Every drawing of a circuit with a supply
   whose parts are on the board's left-hand half changes.
+- A resistor's value tag keeps off a buzzer's body, and a light's leader rises over a buzzer in its
+  way, as over a transistor or a capacitor, rather than run behind it.
+- A diode on no light's way is refused naming both the uses a diode has, the second being from a
+  flasher's base to a latch's collector.
 
 ## [0.2.1] - 2026-12-06
 

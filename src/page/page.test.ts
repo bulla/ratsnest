@@ -31,7 +31,7 @@ const words = (html: string) => html.replace(/<[^>]+>/g, "");
 const gpiosOf = (circuit: ShownCircuit): number[] => [
   ...circuit.leds.flatMap((led) => (led.pin ? [led.pin.gpio] : [])),
   ...circuit.buttons.flatMap((button) => (button.pin ? [button.pin.gpio] : [])),
-  ...circuit.buzzers.map((buzzer) => buzzer.pin.gpio),
+  ...circuit.buzzers.flatMap((buzzer) => (buzzer.pin ? [buzzer.pin.gpio] : [])),
 ];
 
 /** Every GPIO a layout wires a part to, a ceramic capacitor's pins among them (ADR 0051). */
@@ -259,8 +259,14 @@ describe("a d-pad's page, its two jumpers arching over the board (scratchpi's AD
     expect(words(html)).toContain("Fils de connexion jaunes, longs et souples");
   });
 
-  it("is, with the two circuits that build on it and a screen's, the only one with a jumper off the board", () => {
-    const arching = ["d-pad", "rgb-led-and-d-pad", "ring-and-button", "screen-on-i2c"];
+  it("is, with the two circuits that build on it, a screen's and a latch's diode's, the only one with a jumper off the board", () => {
+    const arching = [
+      "d-pad",
+      "rgb-led-and-d-pad",
+      "ring-and-button",
+      "screen-on-i2c",
+      "flashing-stopped-by-a-latch",
+    ];
     for (const id of FIXTURE_IDS) {
       if (arching.includes(id)) continue;
       expect(page(id)).not.toContain("arching over the board");
@@ -954,7 +960,8 @@ describe("a page with diodes (ADR 0049)", () => {
   it("notes which way round a diode goes, and that any model it knows does on a light's way", () => {
     const html = page("lights-kept-apart-by-diodes");
     expect(html).toContain(PAGE_WORDS.en.diodePolarity);
-    expect(html).toContain("The 1N4148, 1N4001 and 1N4007 all do on a light's way");
+    expect(html).toContain("The 1N4148, 1N4001, 1N4007 and 1N5819 all do on a light's way");
+    expect(html).not.toContain("Schottky");
   });
 
   it("says it in French and Russian, every character in Nunito's files", () => {
@@ -963,6 +970,36 @@ describe("a page with diodes (ADR 0049)", () => {
     for (const language of ["fr", "ru"] as const) {
       const html = wiringPage(circuit, layout, FILES, { language });
       expect([...written(html)].filter((c) => !fileOf(c))).toEqual([]);
+    }
+  });
+});
+
+describe("a page with a latch's diode to a flasher (ADR 0070)", () => {
+  const { circuit, layout } = FIXTURES["flashing-stopped-by-a-latch"];
+  const inLanguage = (language: "en" | "fr" | "ru") =>
+    wiringPage(circuit, layout, FILES, { language });
+
+  it("says where the diode goes, as any diode's, and lists it as a Schottky diode", () => {
+    const html = words(steps(inLanguage("en")));
+    expect(html).toContain(
+      "A 1N5819 diode: its anode in h29, and its cathode, at the band, in h24.",
+    );
+    expect(html).toContain("11N5819 Schottky diode, in a black case.");
+  });
+
+  it("notes why it is a Schottky diode and which way round it goes, and nothing of a light's way", () => {
+    const html = inLanguage("en");
+    expect(html).toContain(PAGE_WORDS.en.diodeGate(["1N5819"]));
+    expect(html).not.toContain(PAGE_WORDS.en.diodePolarity);
+    expect(html).not.toContain("on a light's way");
+  });
+
+  it("says it in French and Russian, every character in Nunito's files", () => {
+    expect(words(inLanguage("fr"))).toContain("Diode Schottky 1N5819, en boîtier noir.");
+    expect(words(inLanguage("fr"))).toContain("est une diode Schottky, une 1N5819");
+    expect(words(inLanguage("ru"))).toContain("Диод Шоттки 1N5819 в чёрном корпусе.");
+    for (const language of ["fr", "ru"] as const) {
+      expect([...written(inLanguage(language))].filter((c) => !fileOf(c))).toEqual([]);
     }
   });
 });
@@ -1168,6 +1205,55 @@ describe("a page with a bar graph and a resistor array (ADR 0058, ADR 0059)", ()
     for (const language of ["fr", "ru"] as const) {
       const html = wiringPage(circuit, layout, FILES, { language });
       expect([...written(html)].filter((c) => !fileOf(c))).toEqual([]);
+    }
+  });
+});
+
+describe("a page with an active buzzer, on a supply (ADR 0068)", () => {
+  const { circuit, layout } = FIXTURES["two-lights-flashing-with-a-buzzer"];
+  const inLanguage = (language: "en" | "fr" | "ru") =>
+    words(steps(wiringPage(circuit, layout, FILES, { language })));
+
+  it("lists it as an active one, which beeps by itself, and a Pico's as a passive one", () => {
+    expect(inLanguage("en")).toContain(
+      "1Active buzzer, which beeps by itself on 3 V to 5 V, usually with a sticker on top, and with its + leg marked.",
+    );
+    expect(words(steps(page("buzzer-and-button")))).toContain(
+      "1Passive buzzer, with its + leg marked.",
+    );
+  });
+
+  it("says it in French and Russian, every character in Nunito's files", () => {
+    expect(inLanguage("fr")).toContain(
+      "Buzzer actif, qui sonne de lui-même sous 3 à 5 V, souvent avec un autocollant sur le dessus, et avec sa patte + marquée.",
+    );
+    expect(inLanguage("ru")).toContain("Buzzer: активного типа, звучит сам от 3 до 5 В");
+    for (const language of ["fr", "ru"] as const) {
+      const html = wiringPage(circuit, layout, FILES, { language });
+      expect([...written(html)].filter((c) => !fileOf(c))).toEqual([]);
+    }
+  });
+});
+
+describe("a page on a full-size breadboard (ADR 0069)", () => {
+  const { circuit, layout } = FIXTURES["two-lights-flashing-on-a-full-size-board"];
+  const inLanguage = (language: "en" | "fr" | "ru") =>
+    wiringPage(circuit, layout, FILES, { language });
+
+  it("lists one full-size board, and says what the wires across its rails' middle are for", () => {
+    const html = inLanguage("en");
+    expect(html).toMatch(
+      /<span class="count">1<\/span><span>Full-size breadboard: 830 points, 63 columns\. Some split each rail halfway: the wires across the middle of the rails join the two halves/,
+    );
+    expect(html).not.toContain("Half-size");
+    expect(html).toContain("Two lights flashing on a full-size board, on a full-size breadboard");
+  });
+
+  it("says it in French and Russian, every character in Nunito's files", () => {
+    expect(words(inLanguage("fr"))).toContain("Plaque d’essai pleine taille");
+    expect(words(inLanguage("ru"))).toContain("Полноразмерная макетная плата: 830 точек");
+    for (const language of ["fr", "ru"] as const) {
+      expect([...written(inLanguage(language))].filter((c) => !fileOf(c))).toEqual([]);
     }
   });
 });

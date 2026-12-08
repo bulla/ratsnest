@@ -1,10 +1,10 @@
-# ADR 0069: Lay the Zero past the breadboard's bottom edge, its header towards it
+# ADR 0072: Lay the Zero past the breadboard's bottom edge, its header towards it
 
 **Status:** Accepted · 2026-12-08
 
 ## Context
 
-A circuit may start from a Raspberry Pi Zero 2 W (ADR 0068), which cannot sit in the breadboard. The
+A circuit may start from a Raspberry Pi Zero 2 W (ADR 0071), which cannot sit in the breadboard. The
 parts already drawn beside the board, the PIR (ADR 0056) and the LCD (ADR 0061), each lie past the
 edge of the half their holes are on, `sideOf` their power hole, and past the bottom edge when a
 second board is snapped onto the first one's top edge. A Zero's jumpers can go anywhere on the
@@ -50,4 +50,4 @@ Zero there, and the crowding check refuses it, saying why, as it refuses two suc
 - **The labels past the board's far end are not in its way**: the Zero is shorter than the board,
   and centred, so it ends well short of them.
 - **Where the Zero is follows the drawing's turn**, and the page says it, as it says where the Pico's
-  USB points (ADR 0003, ADR 0073).
+  USB points (ADR 0003, ADR 0076).

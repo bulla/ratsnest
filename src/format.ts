@@ -149,7 +149,10 @@ export interface ButtonPart {
   readonly board?: 2;
 }
 
-/** A passive buzzer, standing up. `buzzer` is the buzzer's id. */
+/**
+ * A buzzer, standing up: a passive one on a Pico, which a pin plays notes on, and an active one with
+ * a supply, which sounds its own note while it has current (ADR 0068). `buzzer` is the buzzer's id.
+ */
 export interface BuzzerPart {
   readonly kind: "buzzer";
   readonly buzzer: string;
@@ -209,11 +212,12 @@ export interface TransistorPart {
 }
 
 /**
- * A diode ratsnest knows, by its model (ADR 0039, ADR 0049): `1N4148`, a small signal diode in an
- * orange glass case, or `1N4001` or `1N4007`, rectifiers in a black case. Any of them does on a
- * light's way.
+ * A diode ratsnest knows, by its model (ADR 0039, ADR 0049, ADR 0070): `1N4148`, a small signal diode
+ * in an orange glass case, `1N4001` or `1N4007`, rectifiers in a black case, or `1N5819`, a Schottky
+ * diode in a black case. Any of them does on a light's way; only the Schottky diode lets a latch stop a
+ * flasher, from the flasher's base to the latch's collector.
  */
-export type DiodeModel = "1N4148" | "1N4001" | "1N4007";
+export type DiodeModel = "1N4148" | "1N4001" | "1N4007" | "1N5819";
 
 /**
  * A diode, lying flat as a resistor does, its legs three holes apart or more (ADR 0049). It lets
@@ -452,6 +456,12 @@ export interface SupplySetup {
   readonly volts: 3 | 3.7 | 4.5 | 5;
   /** The pair of rails its leads go in. */
   readonly rails: "top" | "bottom";
+  /**
+   * The breadboard it stands on (ADR 0069): half-size, as every circuit's is unless it says
+   * otherwise, or full-size, 830 points, 63 columns, its rails split halfway, so that a wire joins
+   * each rail's right half, from column 31, to its left.
+   */
+  readonly breadboard?: "half" | "full";
 }
 
 /**
@@ -461,6 +471,7 @@ export interface SupplySetup {
  * ```ts
  * setup: { kind: "pico" },
  * setup: { kind: "supply", volts: 4.5, rails: "bottom" },
+ * setup: { kind: "supply", volts: 4.5, rails: "bottom", breadboard: "full" },
  * ```
  */
 export type Setup = PicoSetup | SupplySetup;
@@ -480,6 +491,14 @@ export interface SupplyButton {
   readonly colour: ButtonColour;
 }
 
+/**
+ * An active buzzer, which sounds its own note while it has current: it names no pin, and goes beside
+ * a flasher's light, beeping while that light is lit (ADR 0068).
+ */
+export interface SupplyBuzzer {
+  readonly id: string;
+  readonly name: Text;
+}
 /**
  * What every circuit has, on a Pico or with a supply in its place, written once (ADR 0036): what it
  * is, how it is credited, how to build it, and what its last step tells the reader.
@@ -544,14 +563,15 @@ export interface Library {
 }
 
 /**
- * A circuit with no Pico, powered by a supply on one pair of rails (ADR 0032): plain lights and
- * buttons, and nothing to program.
+ * A circuit with no Pico, powered by a supply on one pair of rails (ADR 0032): plain lights, buttons
+ * and active buzzers, and nothing to program.
  */
 export interface SupplyCircuit extends CircuitBase {
   /** What powers it, in the Pico's place. */
   readonly setup: SupplySetup;
   readonly leds?: readonly SupplyLed[];
   readonly buttons?: readonly SupplyButton[];
+  readonly buzzers?: readonly SupplyBuzzer[];
 }
 
 /**

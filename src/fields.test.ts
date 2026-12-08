@@ -134,6 +134,14 @@ describe("a file's fields (ADR 0016)", () => {
     ]);
   });
 
+  it("give a buzzer on a Pico the pin that plays it, since a passive one plays nothing alone (ADR 0068)", () => {
+    const data = changed((data) => {
+      const [buzzer] = data.buzzers as Record<string, unknown>[];
+      if (buzzer) delete buzzer.pin;
+    }, "buzzer-and-button");
+    expect(said(data)).toEqual(["buzzers[0] has no `pin`, a pin"]);
+  });
+
   it("give an RGB light a pin that says how many are chained on it", () => {
     const data = changed((data) => {
       const [led] = data.leds as Record<string, unknown>[];
@@ -179,7 +187,7 @@ describe("a file's fields (ADR 0016)", () => {
     ]);
   });
 
-  it("name a diode by a model ratsnest knows, in a circuit with a supply (ADR 0039, ADR 0049)", () => {
+  it("name a diode by a model ratsnest knows, in a circuit with a supply (ADR 0039, ADR 0049, ADR 0070)", () => {
     const diode = (model: string) => {
       const data = structuredClone(
         supplyFileOf(FIXTURES["lights-kept-apart-by-diodes"]),
@@ -192,9 +200,11 @@ describe("a file's fields (ADR 0016)", () => {
       };
       return data;
     };
-    for (const model of ["1N4148", "1N4001", "1N4007"]) expect(said(diode(model))).toEqual([]);
-    expect(said(diode("1N5819"))).toEqual([
-      "steps[4].parts[0].model is not one of `1N4148`, `1N4001` or `1N4007`",
+    for (const model of ["1N4148", "1N4001", "1N4007", "1N5819"]) {
+      expect(said(diode(model))).toEqual([]);
+    }
+    expect(said(diode("BAT43"))).toEqual([
+      "steps[4].parts[0].model is not one of `1N4148`, `1N4001`, `1N4007` or `1N5819`",
     ]);
   });
 
@@ -511,10 +521,21 @@ describe("a circuit with a supply (ADR 0032)", () => {
     );
   });
 
-  it("has no buzzer, RGB LED or script, which need a Pico", () => {
-    expect(said(supplied((data) => (data.buzzers = [])))).toEqual([
-      "buzzers is not a field of a circuit with a supply: a buzzer needs a Pico to drive it (ADR 0032)",
+  it("takes an active buzzer, which names no pin, since the supply powers it (ADR 0068)", () => {
+    const buzzing = () =>
+      structuredClone(
+        supplyFileOf(FIXTURES["two-lights-flashing-with-a-buzzer"]),
+      ) as unknown as Record<string, unknown>;
+    expect(said(buzzing())).toEqual([]);
+    const pinned = buzzing();
+    const [buzzer] = pinned.buzzers as Record<string, unknown>[];
+    if (buzzer) buzzer.pin = { kind: "gpio", gpio: 15 };
+    expect(said(pinned)).toEqual([
+      "buzzers[0].pin is a pin, which a buzzer in a circuit with a supply has none of: the supply powers it, so leave it out (ADR 0032)",
     ]);
+  });
+
+  it("has no RGB LED or script, which need a Pico", () => {
     expect(said(supplied((data) => (data.script = { en: "print(1)" })))).toEqual([
       "script is not a field of a circuit with a supply: it has no Pico to run a script, and its `test` says what to do instead (ADR 0032)",
     ]);
@@ -668,6 +689,50 @@ describe("a circuit's setup (ADR 0037)", () => {
     expect(said(resupplied)).toContain(
       "script is not a field of a circuit with a supply: it has no Pico to run a script, and its `test` says what to do instead (ADR 0032)",
     );
+  });
+});
+
+describe("a full-size breadboard (ADR 0069)", () => {
+  const full = (change: (data: Record<string, unknown>) => void) => {
+    const data = structuredClone(
+      supplyFileOf(FIXTURES["two-lights-flashing-on-a-full-size-board"]),
+    ) as unknown as Record<string, unknown>;
+    change(data);
+    return data;
+  };
+  const setupOf = (data: Record<string, unknown>) => data.setup as Record<string, unknown>;
+
+  it("takes holes to column 63, and its rails' to 59, on a circuit with a supply", () => {
+    expect(said(full(() => {}))).toEqual([]);
+    expect(said(full((data) => (part(data, 1, 0).emitter = "f63")))).toEqual([]);
+    expect(said(full((data) => (part(data, 1, 0).emitter = "f64")))).toEqual([
+      "steps[1].parts[0].emitter is not a hole on a full-size breadboard: holes are named as it prints them, `a45` or `top-43`, from column 1 to 63, and its rails to column 59 (ADR 0069)",
+    ]);
+    expect(said(full((data) => (part(data, 1, 1).to = "bottom-60")))).toHaveLength(1);
+  });
+
+  it("has no second board", () => {
+    expect(said(full((data) => (part(data, 1, 0).emitter = "2:f39")))).toHaveLength(1);
+  });
+
+  it("is what a hole past column 30 needs, which the refusal says", () => {
+    const half = said(full((data) => delete setupOf(data).breadboard));
+    expect(half).toContain(
+      'steps[1].parts[0].emitter is past column 30, where a half-size breadboard ends: a circuit with a supply may stand on a full-size one, by `breadboard: "full"` in its `setup` (ADR 0069)',
+    );
+    expect(said(full((data) => (setupOf(data).breadboard = "half")))).toEqual(half);
+  });
+
+  it("is `half` or `full`, and a board it does not know is the one thing said", () => {
+    expect(said(full((data) => (setupOf(data).breadboard = "830")))).toEqual([
+      "setup.breadboard is not one of `half` or `full`",
+    ]);
+  });
+
+  it("is a supply's alone: a circuit with a Pico stands across the middle of a half-size board", () => {
+    expect(said(changed((data) => (setupOf(data).breadboard = "full")))).toEqual([
+      "setup.breadboard is a supply's alone: a circuit with a Pico stands on a half-size breadboard, the Pico across its middle (ADR 0069)",
+    ]);
   });
 });
 
