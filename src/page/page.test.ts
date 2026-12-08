@@ -71,6 +71,7 @@ function inFrench({ circuit, layout }: Fixture): { circuit: ShownCircuit; layout
       credit:
         "Dessin d’après la fiche technique du Pico 2 W, © Raspberry Pi Ltd, sous licence CC BY-SA 4.0.",
       ...(circuit.supply ? { supply: circuit.supply } : {}),
+      ...(circuit.zero ? { zero: true as const } : {}),
       leds: circuit.leds.map(named),
       buttons: circuit.buttons.map(named),
       buzzers: circuit.buzzers.map(named),
@@ -157,7 +158,10 @@ describe.each([...FIXTURE_IDS])("the page for %s", (id) => {
   });
 
   it("tests every part on the pin its circuit puts it on, shown as it is written", () => {
-    for (const gpio of gpiosOf(circuit)) expect(layout.script).toContain(`Pin(${gpio}`);
+    // MicroPython's `Pin(15, …)` on a Pico, and gpiozero's `LED(25)` on a Zero (ADR 0074).
+    for (const gpio of gpiosOf(circuit)) {
+      expect(layout.script).toContain(circuit.zero ? `(${gpio}` : `Pin(${gpio}`);
+    }
     // Escaped the way the page escapes it: a script that prints a string has quotes in it.
     const shown = (layout.script ?? "")
       .replace(/&/g, "&amp;")
@@ -419,9 +423,11 @@ describe("a motion sensor's page, the sensor beside the board (ADR 0055, ADR 005
       '<span class="count">3</span><span>Female-to-male jumpers, about 20 cm: a red, a yellow and a black one for each motion sensor, to go on their pins.</span>',
     );
     expect(html).toContain("Push each jumper onto the pin of its name");
-    // Only its own page has one.
+    // Only a page with one has one.
+    const sensed = (id: FixtureId) =>
+      FIXTURES[id].layout.steps.some((step) => step.parts.some((part) => part.kind === "pir"));
     for (const id of FIXTURE_IDS) {
-      if (id !== ID) expect(page(id)).not.toContain("motion sensor");
+      if (!sensed(id)) expect(page(id)).not.toContain("motion sensor");
     }
   });
 
@@ -634,7 +640,12 @@ describe("a library the script needs, above the script (ADR 0062)", () => {
     for (const id of FIXTURE_IDS) {
       if (FIXTURES[id].layout.libraries) continue;
       expect(page(id)).not.toContain('class="library"');
-      expect(page(id)).not.toContain("<a href=");
+      // A Zero's page links Raspberry Pi's guide to its card, and nothing else (ADR 0074).
+      expect([...page(id).matchAll(/<a href="([^"]+)"/g)].map((link) => link[1])).toEqual(
+        FIXTURES[id].circuit.zero
+          ? ["https://www.raspberrypi.com/documentation/computers/getting-started.html"]
+          : [],
+      );
     }
   });
 

@@ -353,6 +353,9 @@ describe("a resistor's value tag", () => {
       // With no Pico on the board (ADR 0032), a tag may stand where the Pico would be: asked here,
       // outside a drawing, the Pico is assumed.
       if (FIXTURES[id].circuit.supply) continue;
+      // With a Zero, its jumpers come up through the bottom half, and a tag keeps off them, which
+      // a Pico's pins in the board never asked of it (ADR 0072, ADR 0073).
+      if (FIXTURES[id].circuit.zero) continue;
       // A transistor's case, or a ceramic capacitor's disc, stands where a tag always went, and a tag
       // keeps off it (ADR 0044, ADR 0051).
       if (parts.some((part) => part.kind === "transistor" || part.kind === "ceramic")) continue;

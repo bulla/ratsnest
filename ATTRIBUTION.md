@@ -29,6 +29,13 @@ from the original in that it:
   places at the holes and pins they are wired to;
 - draws, for a circuit with no Pico, a supply's cell in the Pico's place beside the breadboard
   (ADR 0032);
+- draws, for a circuit on a Raspberry Pi Zero 2 W, the Zero past the breadboard's bottom edge
+  (ADR 0072). That part is ratsnest's own, from the dimensions in Raspberry Pi's mechanical drawing
+  of the board
+  (<https://datasheets.raspberrypi.com/rpizero2/raspberry-pi-zero-2-w-mechanical-drawing.pdf>), which
+  publishes no licence of its own: nothing is traced or copied from it, and Raspberry Pi has not
+  licensed it to ratsnest. It is in `src/drawing/`, and shares the adaptation's code, so it is under
+  CC BY-SA 4.0 with the rest (ADR 0077);
 - reproduces no Raspberry Pi logo or other trademark: the RP2350's lid is left bare.
 
 **The adapted drawing in `src/drawing/` is therefore distributed under CC BY-SA 4.0**, as
@@ -87,6 +94,6 @@ LGPL-2, and ratsnest's dependencies (ADR 0016, ADR 0018).
 
 ## Trademarks
 
-Raspberry Pi and Raspberry Pi Pico are trademarks of Raspberry Pi Ltd. ratsnest is not affiliated
+Raspberry Pi, Raspberry Pi Pico and Raspberry Pi Zero are trademarks of Raspberry Pi Ltd. ratsnest is not affiliated
 with, endorsed by, or sponsored by Raspberry Pi Ltd, and its drawing reproduces no Raspberry Pi
 logo.

@@ -120,6 +120,18 @@ export interface Wire {
   readonly arch?: true;
 }
 
+/**
+ * A female-to-male jumper from a pin of a Raspberry Pi Zero 2 W's header to a hole (ADR 0073): a Zero
+ * circuit's way onto the board, power and ground included, since the Zero lies beside it. `pin` is the
+ * header's number, 1 to 40, counted from the square pad of pin 1; its colour is what its pin carries,
+ * red from 3V3 or 5V, black from GND, and a signal's from a GPIO.
+ */
+export interface Jumper {
+  readonly kind: "jumper";
+  readonly pin: number;
+  readonly to: Hole;
+}
+
 /** A resistor between two holes, its value in ohms. */
 export interface Resistor {
   readonly kind: "resistor";
@@ -405,6 +417,7 @@ export interface PhototransistorPart {
 /** Anything plugged into the breadboard. */
 export type Part =
   | Wire
+  | Jumper
   | Resistor
   | LedPart
   | ButtonPart
@@ -465,6 +478,15 @@ export interface SupplySetup {
 }
 
 /**
+ * A Raspberry Pi Zero 2 W beside the breadboard, past its bottom edge, its header towards it
+ * (ADR 0071, ADR 0072): its pins reach the board by jumpers the circuit places, and the page lays it
+ * down first. The engine places it, so it names nothing but itself.
+ */
+export interface ZeroSetup {
+  readonly kind: "zero";
+}
+
+/**
  * What a circuit's breadboard is set up with, which every part is placed around (ADR 0037): its
  * `kind` names it, as a part's and a pin's does, and whatever it needs goes beside it.
  *
@@ -472,9 +494,10 @@ export interface SupplySetup {
  * setup: { kind: "pico" },
  * setup: { kind: "supply", volts: 4.5, rails: "bottom" },
  * setup: { kind: "supply", volts: 4.5, rails: "bottom", breadboard: "full" },
+ * setup: { kind: "zero" },
  * ```
  */
-export type Setup = PicoSetup | SupplySetup;
+export type Setup = PicoSetup | SupplySetup | ZeroSetup;
 
 /** A light of one colour, lit from a supply through its resistor: it names no pin (ADR 0032). */
 export interface SupplyLed {
@@ -506,7 +529,7 @@ export interface SupplyBuzzer {
 export interface CircuitBase {
   /** The circuit format the file is written in (ADR 0015). */
   readonly format: 2;
-  /** What the breadboard starts with: a Pico, or a supply in its place (ADR 0037). */
+  /** What the breadboard starts with: a Pico, a supply in its place, or a Zero beside it (ADR 0037). */
   readonly setup: Setup;
   /** Its name. The languages it has are the circuit's languages (ADR 0010). */
   readonly name: Text;
@@ -575,7 +598,26 @@ export interface SupplyCircuit extends CircuitBase {
 }
 
 /**
- * A circuit: on a Pico, or powered by a supply in its place (ADR 0034). Its `setup` says which
- * (ADR 0037), and every circuit file ends `satisfies Circuit`.
+ * A circuit on a Raspberry Pi Zero 2 W beside the board (ADR 0071): its parts on the Zero's pins, each
+ * light, button and buzzer naming its BCM GPIO, `{ kind: "gpio", gpio: 17 }`, which the jumpers in its
+ * steps reach by header pin (ADR 0073), and a Python script that tests them with `gpiozero`, run over
+ * SSH (ADR 0074). It holds no analogue part, no part that needs a library, and no ring (ADR 0075).
  */
-export type Circuit = PicoCircuit | SupplyCircuit;
+export interface ZeroCircuit extends CircuitBase {
+  readonly setup: ZeroSetup;
+  readonly leds?: readonly Led[];
+  readonly buttons?: readonly Button[];
+  readonly buzzers?: readonly Buzzer[];
+  /**
+   * A Python 3 script that exercises every part with `gpiozero`, in each language's own names, which
+   * the reader saves on the Zero and runs with `python3`, stopping it with Ctrl+C.
+   */
+  readonly script: Text;
+}
+
+/**
+ * A circuit: on a Pico, powered by a supply in its place, or on a Zero 2 W beside the board
+ * (ADR 0034, ADR 0071). Its `setup` says which (ADR 0037), and every circuit file ends
+ * `satisfies Circuit`.
+ */
+export type Circuit = PicoCircuit | SupplyCircuit | ZeroCircuit;

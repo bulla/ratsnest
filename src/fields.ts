@@ -1,8 +1,9 @@
-import { type Board, PICO, pinOfNumber } from "./boards";
+import { type Board, PICO, pinOfNumber, ZERO, ZERO_PULLED_UP_GPIO } from "./boards";
 import { ceramicCode } from "./ceramics";
 import {
   BREADBOARD_SIZES,
   BUTTON_COLOURS,
+  isOnZero,
   isSupplied,
   LED_COLOURS,
   SUPPLY_RAILS,
@@ -294,6 +295,7 @@ const PART_FIELDS: Readonly<Record<string, readonly string[]>> = {
   temperatureSensor: ["kind", "model", "power", "data", "ground", "clock"],
   lightDependentResistor: ["kind", "from", "to"],
   phototransistor: ["kind", "collector", "emitter"],
+  jumper: ["kind", "pin", "to"],
 };
 
 /**
@@ -312,10 +314,39 @@ const SUPPLY_PARTS = [
   "slideSwitch",
 ];
 
-function partProblems(part: Record_, fields: Fields, ids: Ids, supplied: boolean): void {
+/**
+ * The parts a circuit on a Zero may not hold (ADR 0075), and why: the Zero has no analogue input,
+ * and a circuit on it cannot name a library yet (ADR 0074).
+ */
+const NOT_ON_ZERO: Readonly<Record<string, string>> = {
+  slidePotentiometer: "is read on an analogue pin, and the Zero 2 W has none",
+  lightDependentResistor: "is read on an analogue pin, and the Zero 2 W has none",
+  phototransistor: "is read on an analogue pin, and the Zero 2 W has none",
+  lcd: "needs a library, which a circuit on a Zero cannot name yet (ADR 0074)",
+  temperatureSensor: "needs a library, which a circuit on a Zero cannot name yet (ADR 0074)",
+  ring: "needs its own library, which a circuit on a Zero cannot name yet (ADR 0074)",
+};
+
+function partProblems(part: Record_, fields: Fields, ids: Ids, setup: Setup["kind"]): void {
   const kind = part.kind;
+  const supplied = setup === "supply";
   if (typeof kind !== "string" || !Object.hasOwn(PART_FIELDS, kind)) {
     fields.problem("kind", `is not a part ratsnest knows: ${quoted(Object.keys(PART_FIELDS))}`);
+    return;
+  }
+  if (kind === "jumper" && setup !== "zero") {
+    fields.problem(
+      "kind",
+      "is `jumper`, from a Zero's header pin to a hole, which only a circuit on a Zero has: join two holes with a `wire` (ADR 0073)",
+    );
+    return;
+  }
+  const notOnZero = NOT_ON_ZERO[kind];
+  if (setup === "zero" && notOnZero) {
+    fields.problem(
+      "kind",
+      `is \`${kind}\`, which ${notOnZero}: a circuit on a Zero holds every other part (ADR 0075)`,
+    );
     return;
   }
   if (supplied && !SUPPLY_PARTS.includes(kind)) {
@@ -458,6 +489,19 @@ function partProblems(part: Record_, fields: Fields, ids: Ids, supplied: boolean
       fields.hole("collector");
       fields.hole("emitter");
       return;
+    case "jumper": {
+      // A header pin by its number, 1 to 40, and never GPIO 0 or 1, which are a HAT's (ADR 0073).
+      const pin = count(fields, "pin", "the number of the Zero's header pin it is on", [1, 40]);
+      const header = pin === undefined ? undefined : pinOfNumber(ZERO, pin);
+      if (header?.gpio !== undefined && !ZERO.usableGpio.includes(header.gpio)) {
+        fields.problem(
+          "pin",
+          `is pin ${pin}, ${header.label}, which is kept for a HAT's memory: take another pin (ADR 0073)`,
+        );
+      }
+      fields.hole("to");
+      return;
+    }
     case "slidePotentiometer": {
       const ohms = fields.required("ohms", "a value in ohms");
       if (
@@ -564,6 +608,8 @@ export function shapeProblems(data: unknown): FieldProblem[] {
   // A circuit with a supply has no Pico (ADR 0032), and none of what a Pico drives or runs. It may
   // stand on a full-size breadboard, whose holes its parts' are then (ADR 0069).
   const supplied = kind === "supply";
+  // A circuit on a Zero runs a script on Linux, and names no library yet (ADR 0074).
+  const zero = kind === "zero";
   // A board this engine does not know is refused on its own, and its holes held to the larger one,
   // so that one mistake says one thing.
   const said = (data.setup as Record_).breadboard;
@@ -601,6 +647,12 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     );
     supplyProblems(setup);
   } else {
+    if (zero && Object.hasOwn(data, "libraries")) {
+      circuit.problem(
+        "libraries",
+        "is not a field of a circuit on a Zero: its script runs on Raspberry Pi OS, which gets a library another way, and none is needed yet (ADR 0074)",
+      );
+    }
     circuit.only(
       [
         "format",
@@ -621,10 +673,12 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     if (setup.has("breadboard")) {
       setup.problem(
         "breadboard",
-        "is a supply's alone: a circuit with a Pico stands on a half-size breadboard, the Pico across its middle (ADR 0069)",
+        zero
+          ? "is a supply's alone: a circuit on a Zero stands on a half-size breadboard, the Zero below it (ADR 0072)"
+          : "is a supply's alone: a circuit with a Pico stands on a half-size breadboard, the Pico across its middle (ADR 0069)",
       );
     }
-    setup.only(["kind"], "a Pico's setup", ["breadboard"]);
+    setup.only(["kind"], zero ? "a Zero's setup" : "a Pico's setup", ["breadboard"]);
   }
   circuit.text("name");
   circuit.text("description");
@@ -665,7 +719,7 @@ export function shapeProblems(data: unknown): FieldProblem[] {
   };
 
   // The board the circuit starts from, whose pins its parts are on: none, with a supply (ADR 0075).
-  const board: Board | undefined = supplied ? undefined : PICO;
+  const board: Board | undefined = supplied ? undefined : zero ? ZERO : PICO;
   circuit.list("leds", true, (fields, index) => {
     const path = pathOf("leds", index);
     const led = (data.leds as Record_[])[index] as Record_;
@@ -699,6 +753,14 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     fields.text("name");
     fields.oneOf("colour", BUTTON_COLOURS);
     if (board) pinField(fields, "gpio", path, problems, board);
+    // A button pressed to 3V3 on a pin the Zero pulls up would read pressed for good (ADR 0073).
+    const gpio = ((data.buttons as Record_[])[index]?.pin as Record_ | undefined)?.gpio;
+    if (zero && typeof gpio === "number" && ZERO_PULLED_UP_GPIO.includes(gpio)) {
+      problems.push({
+        path: pathOf(pathOf(path, "pin"), "gpio"),
+        message: `is ${ZERO.gpioName(gpio)}, which the Zero 2 W pulls up to 3V3 through 1.8 kΩ, for I2C: a button pressed to 3V3 there would read pressed for good, so take another GPIO (ADR 0073)`,
+      });
+    }
   });
   circuit.list("buzzers", true, (fields, index) => {
     const path = pathOf("buzzers", index);
@@ -719,17 +781,15 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     fields.text("note", true);
     const step = (data.steps as Record_[])[index] as Record_;
     fields.list("parts", false, (partFields, partIndex) => {
-      partProblems((step.parts as Record_[])[partIndex] as Record_, partFields, ids, supplied);
+      partProblems((step.parts as Record_[])[partIndex] as Record_, partFields, ids, kind);
     });
   });
   if (Array.isArray(data.steps) && data.steps.length === 0) {
     circuit.problem("steps", "is empty: a circuit has a step at least");
   }
 
-  if (!supplied) {
-    circuit.text("script");
-    librariesProblems(data, circuit);
-  }
+  if (!supplied) circuit.text("script");
+  if (!supplied && !zero) librariesProblems(data, circuit);
   circuit.text("test");
   return problems;
 }
@@ -787,9 +847,10 @@ function librariesProblems(data: Record_, circuit: Fields): void {
 }
 
 /** What a board can be set up with (ADR 0037), each a `kind` of the format's `Setup`. */
-const SETUPS = ["pico", "supply"] as const satisfies readonly Setup["kind"][];
+const SETUPS = ["pico", "supply", "zero"] as const satisfies readonly Setup["kind"][];
 
-const SETUP_EXAMPLES = '`{ kind: "pico" }`, or `{ kind: "supply", volts: 4.5, rails: "bottom" }`';
+const SETUP_EXAMPLES =
+  '`{ kind: "pico" }`, `{ kind: "supply", volts: 4.5, rails: "bottom" }` or `{ kind: "zero" }`';
 
 /**
  * What a circuit's board is set up with (ADR 0037), or nothing, and a problem saying what to write:
@@ -817,7 +878,7 @@ function setupKind(data: Record_, problems: FieldProblem[]): Setup["kind"] | und
     Object.hasOwn(setup, "kind")
       ? {
           path: pathOf("setup", "kind"),
-          message: `is not ${quoted(SETUPS)}: a Pico 2 W across the middle of the board, or a supply in its place (ADR 0037)`,
+          message: `is not ${quoted(SETUPS)}: a Pico 2 W across the middle of the board, a supply in its place, or a Raspberry Pi Zero 2 W below it (ADR 0037, ADR 0071)`,
         }
       : {
           path: "setup",
@@ -975,6 +1036,8 @@ export function wordProblems(circuit: Circuit): FieldProblem[] {
   // A circuit with a supply has no pin, so every GPIO its words name is one no part is on. On a Pico,
   // a part is on the pins its components name, and on those its layout wires it to, which a part with
   // no name of its own, a ceramic capacitor's resistor, has only so (ADR 0051).
+  const zero = isOnZero(circuit);
+  const board = zero ? ZERO : PICO;
   const used = new Set(
     isSupplied(circuit)
       ? []
@@ -984,10 +1047,15 @@ export function wordProblems(circuit: Circuit): FieldProblem[] {
           ...(circuit.buzzers ?? []).map((buzzer) => buzzer.pin.gpio),
           ...circuit.steps.flatMap((step) =>
             step.parts.flatMap((part) =>
-              legsOf(part as Placed).flatMap((hole) => {
-                const pin = pinOfStrip(hole);
-                return (pin === undefined ? undefined : pinOfNumber(PICO, pin))?.gpio ?? [];
-              }),
+              // On a Zero, a part reaches a pin by its jumper (ADR 0073), and no pin is in the board.
+              zero
+                ? part.kind === "jumper"
+                  ? (pinOfNumber(ZERO, part.pin)?.gpio ?? [])
+                  : []
+                : legsOf(part as Placed).flatMap((hole) => {
+                    const pin = pinOfStrip(hole);
+                    return (pin === undefined ? undefined : pinOfNumber(PICO, pin))?.gpio ?? [];
+                  }),
             ),
           ),
         ],
@@ -1007,9 +1075,14 @@ export function wordProblems(circuit: Circuit): FieldProblem[] {
             message: `names a hole, \`${hole[0]}\`: the engine names holes from the parts, so a step's words never do (ADR 0006)`,
           });
         }
-        for (const [, gpio] of folded(words ?? "").matchAll(/\bGP(\d+)\b/g)) {
+        // A GPIO as its board names it, `GP15` on a Pico and `GPIO17` on a Zero.
+        const named = zero ? /\bGPIO(\d+)\b/g : /\bGP(\d+)\b/g;
+        for (const [, gpio] of folded(words ?? "").matchAll(named)) {
           if (!used.has(Number(gpio))) {
-            problems.push({ path, message: `names GP${gpio}, which no part of the circuit is on` });
+            problems.push({
+              path,
+              message: `names ${board.gpioName(Number(gpio))}, which no part of the circuit is on`,
+            });
           }
         }
       }
@@ -1089,7 +1162,8 @@ export function writingProblems(circuit: Circuit): FieldProblem[] {
             `has a Cyrillic letter, \`${cyrillic[0]}\`, in ${language === "fr" ? "French" : "English"}`,
           );
       }
-      const value = VALUE.exec(words);
+      // A pin's name is a name, though it looks like a value: the Zero's 5V (ADR 0073).
+      const value = VALUE.exec(isOnZero(circuit) ? words.replace(/\b5V\b/g, "") : words);
       if (value)
         said(
           `writes a value, \`${value[0]}\`: the engine writes every value, in the page's language`,

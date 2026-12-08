@@ -28,13 +28,13 @@ describe("the public surface (ADR 0017)", () => {
     expect(surface["PicoCircuit.scriptDoes"]).toBeUndefined();
     expect(surface["type Language"]).toEqual(["en", "fr", "ru"]);
     expect(surface["type Part"]).toContain("RingPart");
-    expect(surface["type Circuit"]).toEqual(["PicoCircuit", "SupplyCircuit"]);
+    expect(surface["type Circuit"]).toEqual(["PicoCircuit", "SupplyCircuit", "ZeroCircuit"]);
     expect(surface["PicoCircuit.leds"]).toEqual(["optional readonly Led[]"]);
     expect(surface["CircuitBase.setup"]).toEqual(["required Setup"]);
     expect(surface["PicoCircuit.setup"]).toEqual(["required PicoSetup"]);
     expect(surface["SupplyCircuit.setup"]).toEqual(["required SupplySetup"]);
     expect(surface["SupplyCircuit.supply"]).toBeUndefined();
-    expect(surface["type Setup"]).toEqual(["PicoSetup", "SupplySetup"]);
+    expect(surface["type Setup"]).toEqual(["PicoSetup", "SupplySetup", "ZeroSetup"]);
     expect(surface["PicoSetup.kind"]).toEqual(['required "pico"']);
     expect(surface["SupplySetup.kind"]).toEqual(['required "supply"']);
     expect(surface["SupplySetup.volts"]).toEqual(["required 3 | 3.7 | 4.5 | 5"]);

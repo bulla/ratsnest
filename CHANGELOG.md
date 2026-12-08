@@ -10,6 +10,20 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
+### Added
+
+- A circuit may now start from a Raspberry Pi Zero 2 W, by `setup: { kind: "zero" }`. The engine
+  lays the Zero past the breadboard's bottom edge, drawn from Raspberry Pi's published dimensions,
+  its header towards the board, and a new part, `{ kind: "jumper", pin, to }`, brings each header
+  pin it uses to a hole, coloured by what the pin carries, its name printed beside it. Lights,
+  buttons and buzzers name their GPIO by the number `gpiozero` takes, 2 to 27, and `rnest check`
+  joins each to the jumper on its pin, refuses GPIO 0 and 1, a button on GPIO 2 or 3, which the Zero
+  pulls up, and the analogue parts, the LCD, the temperature sensor and the ring, and holds 5V to the
+  rules VBUS has on a Pico. Its page lays the Zero first, lists it with its card, its power supply and
+  its jumpers, says to shut it down before rewiring, and ends by running its Python script over SSH.
+  The `circuit` skill knows it, and `examples/zero-push-button.ts` and `examples/zero-motion-light.ts`
+  are the first two, the motion sensor past the top edge.
+
 ## [0.2.2] - 2026-12-08
 
 ### Added

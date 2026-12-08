@@ -1,3 +1,4 @@
+import { ZERO_HEADER } from "../boards";
 import { formatNanofarads } from "../ceramics";
 import type { ButtonColour, LedColour } from "../circuit";
 import { DIODES } from "../diodes";
@@ -118,6 +119,8 @@ export interface Breadboard {
   readonly tags: readonly PinTag[];
   /** The supply a circuit has in the Pico's place, which is then not drawn (ADR 0032). */
   readonly supply?: DrawnSupply;
+  /** Whether a Zero 2 W lies past the board's bottom edge in the Pico's place (ADR 0072). */
+  readonly zero?: true;
   /** The colour of a circuit's light, by its id. */
   readonly ledColour: (led: string) => LedColour;
   /** The colour of a button's cap, by its id (scratchpi's ADR 0174). */
@@ -1155,8 +1158,13 @@ function placeTag(part: Lying, others: readonly Part[]): { at: Point; lines: num
       if (other.kind === "lightDependentResistor" && overlap(box, ldrBoxOf(other))) return false;
       if (other.kind === "phototransistor" && overlap(box, phototransistorBoxOf(other)))
         return false;
-      if (other.kind === "pir" || other.kind === "lcd") {
-        const paths = other.kind === "pir" ? pirJumperPaths(other) : lcdJumperPaths(other);
+      if (other.kind === "pir" || other.kind === "lcd" || other.kind === "jumper") {
+        const paths =
+          other.kind === "pir"
+            ? pirJumperPaths(other)
+            : other.kind === "lcd"
+              ? lcdJumperPaths(other)
+              : [zeroJumperPath(other)];
         for (const path of paths) {
           for (let i = 1; i < path.length; i++) {
             if (segmentTouches(path[i - 1] as Point, path[i] as Point, 0.6, box)) return false;
@@ -2596,6 +2604,281 @@ function drawRing(part: Extract<Part, { kind: "ring" }>): string {
   );
 }
 
+// --- A Raspberry Pi Zero 2 W beside the board (ADR 0072, ADR 0077). ---
+
+/**
+ * A Raspberry Pi Zero 2 W, at its size, from the dimensions in Raspberry Pi's mechanical drawing
+ * (ADR 0077, `datasheets.raspberrypi.com/rpizero2/raspberry-pi-zero-2-w-mechanical-drawing.pdf`):
+ * 65 mm by 30 mm, its corners rounded, its four mounting holes 3.5 mm in from each edge, its 40-pin
+ * header's middle 29 mm along from the left-hand holes, its two rows either side of the line through
+ * the top holes, and its mini-HDMI, USB and power ports' middles 12.4, 41.4 and 54 mm along its bottom
+ * edge. What else is on it, the RP3A0, its wireless module's can, the microSD slot and the camera
+ * connector, is placed by eye from the same drawing, and nothing measures from it.
+ */
+export const ZERO_MM = {
+  width: 65,
+  height: 30,
+  corner: 3,
+  hole: { inset: 3.5, radius: 1.375 },
+  /** The header's middle, from the board's left-hand edge, and its rows' middle, from its top. */
+  header: { middle: 32.5, rows: 3.5 },
+  pitch: PIN_PITCH_MM,
+  /** A jumper's black plug, pushed onto a pin: as wide as the pin's own share of the header. */
+  plug: 2.3,
+  /** The ports along its bottom edge: each one's middle, how wide it is, and its name on the board. */
+  ports: [
+    { x: 12.4, width: 11.2, name: "" },
+    { x: 41.4, width: 7.6, name: "USB" },
+    { x: 54, width: 7.6, name: "PWR IN" },
+  ],
+  /** How far past the breadboard's bottom edge its top edge lies: room for its jumpers to turn. */
+  gap: 9,
+  /** The size its ports' names are printed at, as small as the Pico's own smallest print. */
+  print: 1,
+} as const;
+
+type JumperPart = Extract<Part, { kind: "jumper" }>;
+
+/**
+ * Where the Zero lies (ADR 0072): past the breadboard's bottom edge, always, its header towards it and
+ * its middle under the board's, so that pin 1 is at its left-hand end at 0°.
+ */
+export function zeroBoxOf(): Box {
+  return {
+    x: (breadboardWidthOf("half") - ZERO_MM.width) / 2,
+    y: BREADBOARD_HEIGHT_MM + ZERO_MM.gap,
+    w: ZERO_MM.width,
+    h: ZERO_MM.height,
+  };
+}
+
+/**
+ * Where a header pin is, in the board's own drawing: pin 1 at the header's left-hand end in the row
+ * away from the Zero's edge, pin 2 beside it along the edge, and so on in pairs (ADR 0073).
+ */
+export function zeroPinOf(pin: number): Point {
+  const box = zeroBoxOf();
+  const pair = Math.floor((pin - 1) / 2);
+  const inner = pin % 2 === 1;
+  return {
+    x: box.x + ZERO_MM.header.middle + (pair - 9.5) * ZERO_MM.pitch,
+    y: box.y + ZERO_MM.header.rows + ((inner ? 1 : -1) * ZERO_MM.pitch) / 2,
+  };
+}
+
+/** A jumper from the plug on its pin up to its hole, as a cubic curve, as a motion sensor's are. */
+function zeroJumperCurve(part: JumperPart): [Point, Point, Point, Point] {
+  const start = zeroPinOf(part.pin);
+  const hole = holeCentre(part.to);
+  const half = (hole.y - start.y) / 2;
+  return [start, { x: start.x, y: start.y + half }, { x: hole.x, y: hole.y - half }, hole];
+}
+
+/** The line a Zero's jumper is drawn along, for a value tag to keep off. */
+export function zeroJumperPath(part: JumperPart): Point[] {
+  const [p0, p1, p2, p3] = zeroJumperCurve(part);
+  return Array.from({ length: 41 }, (_, i) => {
+    const t = i / 40;
+    const u = 1 - t;
+    const at = (k: "x" | "y") =>
+      u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k];
+    return { x: at("x"), y: at("y") };
+  });
+}
+
+/** What a jumper carries, which is its colour: what its pin is (ADR 0073). */
+export const jumperRoleOf = (pin: number): WireRole => {
+  const kind = ZERO_HEADER.find((each) => each.number === pin)?.kind;
+  return kind === "ground" ? "ground" : kind === "power" ? "power" : "signal";
+};
+
+/**
+ * Which row of chips each used pin's name goes in, under the header: the first, unless that would put
+ * it on a neighbour's, and the next one further in. On a standing board an upright chip is as long
+ * along the header as it is tall.
+ */
+function zeroChipRows(pins: readonly number[]): Map<number, number> {
+  const rows = new Map<number, number>();
+  const ends: number[] = [];
+  const placed = [...new Set(pins)]
+    .map((pin) => {
+      const label = ZERO_HEADER.find((each) => each.number === pin)?.label ?? "";
+      const along = isStanding(turn) ? TAG_CHIP_HEIGHT_MM : tagChipWidthOf(label);
+      return { pin, x: zeroPinOf(pin).x, half: along / 2 };
+    })
+    .sort((a, b) => a.x - b.x || a.pin - b.pin);
+  for (const { pin, x, half } of placed) {
+    let row = 0;
+    while ((ends[row] ?? Number.NEGATIVE_INFINITY) > x - half - 0.2) row += 1;
+    ends[row] = x + half;
+    rows.set(pin, row);
+  }
+  return rows;
+}
+
+/**
+ * The Zero, components up, seen from above (ADR 0077): its green board and mounting holes, its chips,
+ * its header's forty pins with pin 1's pad square, its ports along the far edge with their names, and
+ * the name of each pin a jumper is on, on a chip under the header in the Pico's colours, upright at
+ * every quarter turn (ADR 0040, ADR 0073).
+ */
+function drawZero(used: readonly number[]): string {
+  const box = zeroBoxOf();
+  const at = (x: number, y: number) => ({ x: box.x + x, y: box.y + y });
+  const out: string[] = [
+    rect(
+      box.x,
+      box.y,
+      box.w,
+      box.h,
+      `rx="${ZERO_MM.corner}" fill="${token("board")}" stroke="${token("shade")}" stroke-opacity="0.35" stroke-width="0.25"`,
+    ),
+  ];
+  const { inset, radius } = ZERO_MM.hole;
+  for (const [x, y] of [
+    [inset, inset],
+    [box.w - inset, inset],
+    [inset, box.h - inset],
+    [box.w - inset, box.h - inset],
+  ] as const) {
+    const centre = at(x, y);
+    out.push(
+      circle(centre.x, centre.y, radius + 0.9, `fill="${token("board-metal")}"`),
+      circle(centre.x, centre.y, radius, `fill="${token("breadboard-hole")}"`),
+    );
+  }
+  // The microSD slot at its left-hand end, the RP3A0, the wireless module's can and the camera
+  // connector at its right-hand end, placed by eye from the mechanical drawing.
+  const slot = at(0.4, 7.2);
+  const chip = at(19.6, 8.2);
+  const can = at(37.2, 10.6);
+  const camera = at(61.4, 6);
+  out.push(
+    rect(slot.x, slot.y, 9.2, 12, `rx="0.5" fill="${token("board-metal")}"`),
+    rect(slot.x + 1, slot.y + 1, 7.2, 10, `rx="0.4" fill="${token("shade")}" fill-opacity="0.18"`),
+    rect(chip.x, chip.y, 15, 15, `rx="0.6" fill="${token("board-chip")}"`),
+    rect(chip.x, chip.y, 15, 0.6, `fill="${token("shine")}" fill-opacity="0.12"`),
+    rect(can.x, can.y, 11.6, 11.2, `rx="0.5" fill="${token("board-metal")}"`),
+    rect(
+      can.x + 0.8,
+      can.y + 0.8,
+      10,
+      9.6,
+      `rx="0.4" fill="${token("shine")}" fill-opacity="0.25"`,
+    ),
+    rect(camera.x, camera.y, 3.2, 15.2, `rx="0.3" fill="${token("board-chip")}"`),
+  );
+  // The ports, standing a little out past its bottom edge, and their names on the board above them.
+  for (const port of ZERO_MM.ports) {
+    const x = box.x + port.x - port.width / 2;
+    out.push(
+      rect(x, box.y + box.h - 4.4, port.width, 5.2, `rx="0.5" fill="${token("board-metal")}"`),
+      rect(
+        x + 0.7,
+        box.y + box.h - 3.7,
+        port.width - 1.4,
+        3.8,
+        `rx="0.4" fill="${token("shade")}" fill-opacity="0.22"`,
+      ),
+    );
+    if (port.name) {
+      out.push(
+        word(
+          box.x + port.x,
+          box.y + box.h - 6,
+          port.name,
+          `font-size="${ZERO_MM.print}" font-weight="800" fill="${token("board-silk")}"`,
+        ),
+      );
+    }
+  }
+  // The header: a black strip of plastic, and a pin in each place, pin 1's on a square pad.
+  const first = zeroPinOf(2);
+  const last = zeroPinOf(39);
+  out.push(
+    rect(
+      first.x - ZERO_MM.pitch / 2,
+      first.y - ZERO_MM.pitch / 2,
+      last.x - first.x + ZERO_MM.pitch,
+      last.y - first.y + ZERO_MM.pitch,
+      `fill="${token("board-chip")}"`,
+    ),
+  );
+  for (let pin = 1; pin <= 40; pin += 1) {
+    const { x, y } = zeroPinOf(pin);
+    if (pin === 1) {
+      out.push(
+        rect(
+          x - 0.95,
+          y - 0.95,
+          1.9,
+          1.9,
+          `fill="none" stroke="${token("board-metal")}" stroke-width="0.3"`,
+        ),
+      );
+    }
+    out.push(rect(x - 0.32, y - 0.32, 0.64, 0.64, `fill="${token("board-metal")}"`));
+  }
+  // Each used pin's name, on a chip under the header, in rows where two would meet.
+  const rows = zeroChipRows(used);
+  const below = zeroPinOf(1).y + ZERO_MM.pitch / 2 + 0.5;
+  for (const [pin, row] of rows) {
+    const header = ZERO_HEADER.find((each) => each.number === pin);
+    if (!header) continue;
+    const style = CHIP_STYLES[header.kind];
+    const width = tagChipWidthOf(header.label);
+    const height = TAG_CHIP_HEIGHT_MM;
+    const reach = isStanding(turn) ? width : height;
+    const { x } = zeroPinOf(pin);
+    const centre = below + row * (isStanding(turn) ? width + 0.3 : TAG_ROW_MM) + reach / 2;
+    const edge = style.bordered ? `stroke="${chipInk(style)}" stroke-width="0.14"` : "";
+    out.push(
+      `<g${upright(x, centre)}>` +
+        rect(
+          x - width / 2,
+          centre - height / 2,
+          width,
+          height,
+          `rx="0.45" fill="${chipFill(style)}" ${edge}`,
+        ) +
+        text(
+          x,
+          centre + 0.05,
+          header.label,
+          `font-size="1.35" font-weight="800" fill="${chipInk(style)}"`,
+        ) +
+        "</g>",
+    );
+  }
+  return `<g class="part" data-g="${PICO_GROUP}">${out.join("")}</g>`;
+}
+
+/**
+ * A jumper from a Zero's header pin to its hole (ADR 0073): a black plug on the pin, and the wire up
+ * to the hole in the colour of what the pin carries.
+ */
+function drawJumper(part: JumperPart): string {
+  const pin = zeroPinOf(part.pin);
+  const hole = holeCentre(part.to);
+  const [p0, p1, p2, p3] = zeroJumperCurve(part);
+  const colour = token(WIRE_TOKEN[jumperRoleOf(part.pin)]);
+  const d = `M${n(p0.x)} ${n(p0.y)} C${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)} ${n(p3.x)} ${n(p3.y)}`;
+  const half = ZERO_MM.plug / 2;
+  return (
+    rect(
+      pin.x - half,
+      pin.y - half,
+      ZERO_MM.plug,
+      ZERO_MM.plug,
+      `rx="0.3" fill="${token("board-chip")}" stroke="${colour}" stroke-width="0.25"`,
+    ) +
+    `<path d="${d}" fill="none" stroke="${colour}" stroke-width="1.15" stroke-linecap="round"/>` +
+    `<path d="${d}" transform="translate(0.22 0)" fill="none" stroke="${token("shine")}" stroke-opacity="0.22" stroke-width="0.28" stroke-dasharray="0 1.2 1000"/>` +
+    circle(hole.x, hole.y, 0.72, `fill="${colour}"`) +
+    circle(hole.x, hole.y, 0.32, `fill="${token("lead")}"`)
+  );
+}
+
 // --- A part on jumpers, beside the board (ADR 0056). ---
 
 /**
@@ -3330,7 +3613,8 @@ function anchorOf(part: Part): { left: number; right: number; y: number } | unde
 }
 
 /** A part beside the board, on jumpers (ADR 0056, ADR 0061), whose jumpers lie over the flat ones. */
-const isBeside = (part: Part): boolean => part.kind === "pir" || part.kind === "lcd";
+const isBeside = (part: Part): boolean =>
+  part.kind === "pir" || part.kind === "lcd" || part.kind === "jumper";
 
 /** Where the labels start: a little past the right-hand edge of the board being drawn. */
 const marginX = (): number => boardWidth() + 3;
@@ -3635,6 +3919,9 @@ function drawPart(
     case "pir":
       body = drawPir(part);
       break;
+    case "jumper":
+      body = drawJumper(part);
+      break;
     case "lcd":
       body = drawLcd(part);
       break;
@@ -3673,7 +3960,7 @@ function glowGradient(colour: LedColour): string {
 export function drawBreadboard(drawing: Breadboard): string {
   turn = drawing.orientation ?? 0;
   sayOhms = drawing.ohms ?? formatOhms;
-  pico = !drawing.supply;
+  pico = !drawing.supply && !drawing.zero;
   breadboard = drawing.supply?.breadboard ?? "half";
   try {
     return drawTurned(drawing);
@@ -3736,8 +4023,11 @@ function drawTurned(drawing: Breadboard): string {
   );
   // A ring laid out below the board (scratchpi's ADR 0238) is room enough for an arch under it.
   const rings = drawing.parts.flatMap(({ part }) => (part.kind === "ring" ? [part] : []));
+  // A Zero past the bottom edge (ADR 0072), its ports standing a little out past its own.
+  const zero = drawing.zero ? zeroBoxOf() : undefined;
   const bottom = Math.max(
     BREADBOARD_HEIGHT_MM + 3 + over(false),
+    ...(zero ? [zero.y + zero.h + 3.5] : []),
     ...rings.map((ring) => ringCentreOf(ring).y + RING_MM.outer + 3),
     ...sensors.map((box) => box.y + box.h + 3),
   );
@@ -3800,7 +4090,9 @@ function drawTurned(drawing: Breadboard): string {
     drawPlastic() +
     (drawing.supply
       ? drawSupply(drawing.supply)
-      : drawPico() + drawing.tags.map((tag) => drawTag(tag, rows.get(tag) ?? 0)).join("")) +
+      : drawing.zero
+        ? drawZero(drawing.parts.flatMap(({ part }) => (part.kind === "jumper" ? [part.pin] : [])))
+        : drawPico() + drawing.tags.map((tag) => drawTag(tag, rows.get(tag) ?? 0)).join("")) +
     ordered
       .map((part) =>
         drawPart(
@@ -3897,37 +4189,44 @@ export function crowdingProblems(
       }
     }
     // A motion sensor beside the board, on another, or on the ring that hangs past the same edge
-    // (ADR 0056): neither has anywhere else to go.
-    const beside = parts.flatMap((part) => {
-      if (part.kind === "pir") {
+    // (ADR 0056), or on the Zero past the bottom edge, which a jumper says is there (ADR 0072):
+    // none of them has anywhere else to go.
+    const zero = parts.some((part) => part.kind === "jumper")
+      ? [{ name: "the Zero 2 W", box: zeroBoxOf(), sensor: true }]
+      : [];
+    const beside = [
+      ...zero,
+      ...parts.flatMap((part) => {
+        if (part.kind === "pir") {
+          return [
+            {
+              name: `the motion sensor with its OUT in ${printedName(part.output)}`,
+              box: pirLayoutOf(part).box,
+              sensor: true,
+            },
+          ];
+        }
+        if (part.kind === "lcd") {
+          return [
+            {
+              name: `the LCD with its SDA in ${printedName(part.data)}`,
+              box: lcdLayoutOf(part).box,
+              sensor: true,
+            },
+          ];
+        }
+        if (part.kind !== "ring") return [];
+        const centre = ringCentreOf(part);
+        const r = RING_MM.outer;
         return [
           {
-            name: `the motion sensor with its OUT in ${printedName(part.output)}`,
-            box: pirLayoutOf(part).box,
-            sensor: true,
+            name: `the ring with its data in in ${printedName(part.dataIn)}`,
+            box: { x: centre.x - r, y: centre.y - r, w: 2 * r, h: 2 * r },
+            sensor: false,
           },
         ];
-      }
-      if (part.kind === "lcd") {
-        return [
-          {
-            name: `the LCD with its SDA in ${printedName(part.data)}`,
-            box: lcdLayoutOf(part).box,
-            sensor: true,
-          },
-        ];
-      }
-      if (part.kind !== "ring") return [];
-      const centre = ringCentreOf(part);
-      const r = RING_MM.outer;
-      return [
-        {
-          name: `the ring with its data in in ${printedName(part.dataIn)}`,
-          box: { x: centre.x - r, y: centre.y - r, w: 2 * r, h: 2 * r },
-          sensor: false,
-        },
-      ];
-    });
+      }),
+    ];
     for (let i = 0; i < beside.length; i++) {
       for (let j = i + 1; j < beside.length; j++) {
         const [a, b] = [beside[i], beside[j]];

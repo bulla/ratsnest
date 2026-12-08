@@ -42,6 +42,8 @@ const BORN_IN_FORMAT_2 = [
   "thermometer.ts",
   "transistor-switch.ts",
   "two-buttons-three-lights.ts",
+  "zero-motion-light.ts",
+  "zero-push-button.ts",
 ];
 
 const NEXT = FORMAT + 1;
