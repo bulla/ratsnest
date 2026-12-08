@@ -120,9 +120,10 @@ A circuit with a supply:
   On the 3 V supply, a blue, white, green, aqua, pink or purple light is refused: take 4.5 V.
 - **may have electrolytic capacitors, each keeping a light lit, two NPN transistors that flash
   two lights or latch one of them, an active buzzer beside a flasher's light, diodes on lights' ways,
-  and slide switches lighting one light or another** (below).
+  a Schottky diode by which a latch stops a flasher, and slide switches lighting one light or
+  another** (below).
 
-## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066, ADR 0068)
+## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066, ADR 0068, ADR 0070)
 
 ratsnest knows a new part only in the use its example teaches, and refuses it anywhere else
 (ADR 0038). A part goes in its step as a resistor does, its legs named by what they are, with no
@@ -194,7 +195,8 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   ```
 
   Its model is one ratsnest knows: `1N4148`, a signal diode in orange glass, or `1N4001` or
-  `1N4007`, rectifiers in black; any of them does here. It lies as a resistor does, its legs three
+  `1N4007`, rectifiers in black, or `1N5819`, a Schottky diode in black (below); any of them does
+  here. It lies as a resistor does, its legs three
   holes apart or more, and goes on a light's way with its band, its cathode, towards −: between +
   and the light's resistor, between the resistor and the light, or between the light and −. Two
   buttons whose currents meet through a diode each keep apart what the other lights, as
@@ -202,6 +204,18 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   diode is refused, and on 3.7 V a blue, white, green, aqua, pink or purple one is. Its model goes on
   a tag beside it, as a resistor's value does, so leave it a row free on one side. On a Pico it has
   no use yet, and is refused.
+- **A Schottky diode lets a latch stop a flasher** (ADR 0070), the diode's second use on a supply:
+  its anode on the base of one of the flasher's transistors, and its band on the collector of one of
+  the latch's. While that latch half is on, its collector holds the flasher's base off, and the
+  flasher stops; set the other way, the latch lets it run. Its model is `1N5819`, a Schottky diode
+  in black, and no other: a `1N4148` takes too much to hold the base off. The latch's resistors from
+  each collector to the other base are 22 kΩ at most here, so that its half can carry the flasher's
+  base current as well as its light's. With a buzzer beside one of the flasher's lights, the diode
+  goes on that buzzer's transistor, so that the latch silences it. The latch and the flasher need a
+  full-size breadboard side by side, as `latch-and-flasher.ts` does: its RESET stands inside the
+  latch, and a long jumper arches under the board from the diode to the flasher's base, since the
+  rows near the buzzer leave the diode's tag nowhere. Say in the `test` what a diode in backwards
+  does: the flasher never stops, and the latch's other light lights only while its button is held.
 
 - **A ceramic capacitor**, on a Pico, is timed by two pins (ADR 0051):
 

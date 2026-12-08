@@ -37,7 +37,8 @@ temperature sensor, read on the same pins, the eleventh (M24), and the light-dep
 the phototransistor, each read on an analogue pin, the twelfth (M25), M13 to M25 released together
 in 0.2.1, and the SR latch, two transistors holding one light or the other, a transistor's second use
 on a supply (M26), and the flasher with a buzzer, an active buzzer beeping beside a flasher's light
-(M27), and the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway (M28).
+(M27), and the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway (M28),
+and the Schottky diode, by which the latch beside a flasher on that board stops it (M29).
 M6 waits on the owner, for a reader of Russian; the roadmap's Open points say what it needs, in
 [`doc/ROADMAP.md`](doc/ROADMAP.md).
 
@@ -101,9 +102,10 @@ which extend one base: every circuit's setup, name, description, credit, steps a
 **A new part comes with a circuit that needs it, and the wiring check learns that one use**
 (ADR 0038), so that every page still shows a circuit that works. A part bought by its model is one
 of a closed list the engine holds, with its pinout, its print and its parts list's line, 2N3904 and
-2N3906 first, then the 1N4148, 1N4001 and 1N4007 diodes (ADR 0039, ADR 0049); one bought by its value keeps it free, as a resistor's `ohms`. What tells a
-part apart is printed on its body, upright at every turn and the same in every language, `NPN` and
-`470 µF`, and on a tag only where it cannot fit (ADR 0040). A new part is placed in its step as a
+2N3906 first, then the 1N4148, 1N4001 and 1N4007 diodes (ADR 0039, ADR 0049), and the 1N5819
+Schottky diode, by which a latch stops a flasher (ADR 0070); one bought by its value keeps it free,
+as a resistor's `ohms`. What tells a part apart is printed on its body, upright at every turn and
+the same in every language, `NPN` and `470 µF`, and on a tag only where it cannot fit (ADR 0040). A new part is placed in its step as a
 resistor is, its legs named by role, with no name or callout of its own (ADR 0041). A part outside
 the breadboard, on jumpers, the PIR motion sensor first, lies beside it, past the edge its holes are
 on, its pins at their own spacing (ADR 0056), and has a name of its own, written on the part
@@ -251,7 +253,9 @@ there.
 │                        `light-sensor.ts` and `phototransistor-sensor.ts`, with a light sensor
 │                        each (ADR 0064, ADR 0065), and `sr-latch.ts`, two transistors latching
 │                        one light or the other (ADR 0066), and `flasher-with-a-buzzer.ts`, an
-│                        active buzzer beside a flasher's light (ADR 0068): ratsnest's own,
+│                        active buzzer beside a flasher's light (ADR 0068), and
+│                        `latch-and-flasher.ts`, the two joined by a Schottky diode on a
+│                        full-size breadboard (ADR 0069, ADR 0070): ratsnest's own,
 │                        checked like anyone's, and in
 │                        `format-1/` the files the migration to format 2 is tested on, one for each
 │                        example older than format 2, left out of the type check (ADR 0014,

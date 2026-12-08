@@ -1,6 +1,6 @@
 # ADR 0049: Keep a light's current one way with a diode, on a supply
 
-**Status:** Accepted · 2026-11-24
+**Status:** Accepted · 2026-11-24 · Amended by ADR-0070 (a diode has a second use on a supply, from a flasher's base to a latch's collector, and the 1N5819 Schottky diode joins the models)
 
 ## Context
 

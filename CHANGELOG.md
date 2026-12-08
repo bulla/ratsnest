@@ -34,6 +34,16 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   as wide, its rails' lines broken halfway and its columns numbered to 60, and its parts list asks
   for one full-size breadboard, 830 points, saying what the wires across the rails' middle are for.
   The `circuit` skill knows it. A circuit with a Pico stays on a half-size board.
+- A diode on a supply may now go from a flasher's transistor's base to a latch's collector, its band
+  towards the latch, by which the latch stops the flasher. The 1N5819 Schottky diode joins the
+  diodes ratsnest knows for it, since a 1N4148 takes too much to hold the flasher's base off; on a
+  light's way it does as the others do. `rnest check` refuses there any other model, a diode in
+  backwards, a latch whose resistors from each collector to the other base are over 22 kΩ, and, with
+  a buzzer beside the flasher's light, a diode that holds off the other transistor and leaves the
+  buzzer sounding. The page lists it as a Schottky diode and says why the latch needs one. The
+  `circuit` skill knows it, and `examples/latch-and-flasher.ts` is one: the SR latch and the flasher
+  with a buzzer side by side on a full-size breadboard, RESET stopping the flasher and SET starting
+  it again.
 
 ### Changed
 
@@ -43,6 +53,8 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   whose parts are on the board's left-hand half changes.
 - A resistor's value tag keeps off a buzzer's body, and a light's leader rises over a buzzer in its
   way, as over a transistor or a capacitor, rather than run behind it.
+- A diode on no light's way is refused naming both the uses a diode has, the second being from a
+  flasher's base to a latch's collector.
 
 ## [0.2.1] - 2026-12-06
 

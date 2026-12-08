@@ -187,7 +187,7 @@ describe("a file's fields (ADR 0016)", () => {
     ]);
   });
 
-  it("name a diode by a model ratsnest knows, in a circuit with a supply (ADR 0039, ADR 0049)", () => {
+  it("name a diode by a model ratsnest knows, in a circuit with a supply (ADR 0039, ADR 0049, ADR 0070)", () => {
     const diode = (model: string) => {
       const data = structuredClone(
         supplyFileOf(FIXTURES["lights-kept-apart-by-diodes"]),
@@ -200,9 +200,11 @@ describe("a file's fields (ADR 0016)", () => {
       };
       return data;
     };
-    for (const model of ["1N4148", "1N4001", "1N4007"]) expect(said(diode(model))).toEqual([]);
-    expect(said(diode("1N5819"))).toEqual([
-      "steps[4].parts[0].model is not one of `1N4148`, `1N4001` or `1N4007`",
+    for (const model of ["1N4148", "1N4001", "1N4007", "1N5819"]) {
+      expect(said(diode(model))).toEqual([]);
+    }
+    expect(said(diode("BAT43"))).toEqual([
+      "steps[4].parts[0].model is not one of `1N4148`, `1N4001`, `1N4007` or `1N5819`",
     ]);
   });
 

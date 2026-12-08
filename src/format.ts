@@ -212,11 +212,12 @@ export interface TransistorPart {
 }
 
 /**
- * A diode ratsnest knows, by its model (ADR 0039, ADR 0049): `1N4148`, a small signal diode in an
- * orange glass case, or `1N4001` or `1N4007`, rectifiers in a black case. Any of them does on a
- * light's way.
+ * A diode ratsnest knows, by its model (ADR 0039, ADR 0049, ADR 0070): `1N4148`, a small signal diode
+ * in an orange glass case, `1N4001` or `1N4007`, rectifiers in a black case, or `1N5819`, a Schottky
+ * diode in a black case. Any of them does on a light's way; only the Schottky diode lets a latch stop a
+ * flasher, from the flasher's base to the latch's collector.
  */
-export type DiodeModel = "1N4148" | "1N4001" | "1N4007";
+export type DiodeModel = "1N4148" | "1N4001" | "1N4007" | "1N5819";
 
 /**
  * A diode, lying flat as a resistor does, its legs three holes apart or more (ADR 0049). It lets

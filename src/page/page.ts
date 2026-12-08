@@ -1,7 +1,7 @@
 import { ceramicCode } from "../ceramics";
 import type { ButtonColour, Layout, LedColour, PlainLed, ShownCircuit } from "../circuit";
 import { breadboardOf } from "../circuit";
-import { DIODE_NAMES, DIODES, type DiodeName } from "../diodes";
+import { DIODE_NAMES, DIODES, type DiodeName, SCHOTTKY_NAMES } from "../diodes";
 import {
   barGraphLegsOf,
   dipLegsOf,
@@ -35,6 +35,7 @@ import {
   ANALOGUE_GPIOS,
   BASE_OHMS_RANGE,
   CHARGE_OHMS_RANGE,
+  gatesOf,
   LIGHT_OHMS_RANGE,
   LIGHT_SENSOR_OHMS_RANGE,
   SUPPLY_BASE_OHMS_RANGE,
@@ -683,8 +684,13 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
       words.chargeResistor(words.ohms(low), words.ohms(high)),
     );
   }
-  if (diodeModelsOf(parts).length > 0)
+  // A diode on a light's way, and one by which a latch stops a flasher, each have their own notes
+  // (ADR 0049, ADR 0070).
+  const gates = gatesOf(parts);
+  if (parts.some((p) => p.kind === "diode" && !gates.includes(p))) {
     notes.push(words.diodePolarity, words.diodeAlike(DIODE_NAMES));
+  }
+  if (gates.length > 0) notes.push(words.diodeGate(SCHOTTKY_NAMES));
   notes.push(words.rowsLettered, circuit.supply ? words.supplyUnplug : words.unplug);
   return notes.map((note) => `<li>${escaped(note)}</li>`).join("");
 }

@@ -329,6 +329,11 @@ export interface PageWords {
   readonly library: (name: string, files: readonly string[]) => string;
   /** The diodes ratsnest knows, every one of which does on a light's way (ADR 0049). */
   readonly diodeAlike: (models: readonly string[]) => string;
+  /**
+   * That the diode from a flasher's base to a latch's collector is a Schottky one, and why no other
+   * does, and which way round it goes (ADR 0070).
+   */
+  readonly diodeGate: (models: readonly string[]) => string;
   /** That a ceramic capacitor goes either way round, and how its code says its value (ADR 0051). */
   readonly ceramicCode: (code: string, nanofarads: string) => string;
   /** What a ceramic capacitor's charging resistor can be (ADR 0051). */
@@ -569,7 +574,7 @@ export const ENGLISH_PAGE: PageWords = {
   listTransistor: (model, type, count) =>
     `${model} ${type} ${plural("en", count, { one: "transistor", other: "transistors" })}, in a TO-92 case.`,
   listDiode: (model, use, count) =>
-    `${model} ${use} ${plural("en", count, { one: "diode", other: "diodes" })}, in ${use === "signal" ? "an orange glass case" : "a black case"}.`,
+    `${model} ${{ signal: "signal", rectifier: "rectifier", schottky: "Schottky" }[use]} ${plural("en", count, { one: "diode", other: "diodes" })}, in ${use === "signal" ? "an orange glass case" : "a black case"}.`,
   listSlideSwitch: (count) =>
     plural("en", count, {
       one: "SPDT slide switch, its three legs 2.54 mm apart, as a breadboard's holes are.",
@@ -646,6 +651,8 @@ export const ENGLISH_PAGE: PageWords = {
     "Each switch of a DIP switch joins its two legs while it is on. One leg goes to ground and the other to a pin of its own, which the script pulls up inside the Pico, so it reads 1 while its switch is off and 0 while it is on. Wired to 3V3(OUT) instead, each pin would need a pull-down, and the Pico 2 W's own cannot be relied on to hold it low.",
   diodeAlike: (models) =>
     `The ${englishList(models)} all do on a light's way: a light takes far less current than any of them can carry.`,
+  diodeGate: (models) =>
+    `The diode from the flasher's base to the latch's collector is a Schottky diode, the ${englishList(models).replace(" and ", " or ")}: it takes about 0.2 V, where a 1N4148 takes 0.7 V, which would leave the flasher's base high enough to keep it flashing. Its band goes towards the latch. Turned round, it stops nothing, and the latch no longer holds its other light, which lights only while its button is held. Nothing is damaged.`,
   ceramicCode: (code, nanofarads) =>
     `A ceramic capacitor goes in either way round. Its value is printed on it as a code in picofarads, two figures and then how many zeros follow them: ${code} is ${nanofarads}.`,
   chargeResistor: (low, high) =>
@@ -922,7 +929,7 @@ export const FRENCH_PAGE: PageWords = {
   listTransistor: (model, type, count) =>
     `${plural("fr", count, { one: "Transistor", many: "Transistors", other: "Transistors" })} ${type} ${model}, en boîtier TO-92.`,
   listDiode: (model, use, count) =>
-    `${plural("fr", count, { one: "Diode", many: "Diodes", other: "Diodes" })} ${use === "signal" ? "de signal" : "de redressement"} ${model}, en boîtier ${use === "signal" ? "de verre orange" : "noir"}.`,
+    `${plural("fr", count, { one: "Diode", many: "Diodes", other: "Diodes" })} ${{ signal: "de signal", rectifier: "de redressement", schottky: "Schottky" }[use]} ${model}, en boîtier ${use === "signal" ? "de verre orange" : "noir"}.`,
   listSlideSwitch: (count) =>
     plural("fr", count, {
       one: "Interrupteur à glissière inverseur (SPDT), ses trois pattes espacées de 2,54 mm, comme les trous d’une plaque d’essai.",
@@ -1007,6 +1014,8 @@ export const FRENCH_PAGE: PageWords = {
     "Chaque interrupteur d’un interrupteur DIP relie ses deux pattes tant qu’il est en marche. Une patte va à la masse et l’autre à une broche à elle, que le script tire vers le haut à l’intérieur du Pico, si bien qu’elle lit 1 tant que son interrupteur est à l’arrêt et 0 tant qu’il est en marche. Relié au 3V3(OUT), chaque broche aurait besoin d’une résistance de tirage vers le bas, et celles du Pico 2 W ne suffisent pas à la maintenir au niveau bas.",
   diodeAlike: (models) =>
     `Les diodes ${frenchList(models)} conviennent toutes sur le chemin d’une LED${NNBSP}: une LED consomme bien moins de courant que chacune d’elles n’en supporte.`,
+  diodeGate: (models) =>
+    `La diode qui va de la base du clignotant au collecteur de la bascule est une diode Schottky, une ${frenchList(models).replace(" et ", " ou ")}${NNBSP}: elle prend environ 0,2 V, là où une 1N4148 en prend 0,7, ce qui laisserait la base du clignotant assez haute pour qu’il continue de clignoter. Sa bande va du côté de la bascule. Retournée, elle n’arrête rien, et la bascule ne garde plus son autre LED allumée, qui ne s’allume que tant qu’on tient son bouton. Rien n’est abîmé.`,
   ceramicCode: (code, nanofarads) =>
     `Un condensateur céramique se plante dans un sens ou dans l’autre. Sa valeur y est imprimée en code, en picofarads${NNBSP}: deux chiffres, puis le nombre de zéros qui les suivent. ${code} vaut ${nanofarads}.`,
   chargeResistor: (low, high) =>
@@ -1282,7 +1291,9 @@ export const RUSSIAN_PAGE: PageWords = {
   listDiode: (model, use) =>
     use === "signal"
       ? `Импульсный диод ${model} в оранжевом стеклянном корпусе.`
-      : `Выпрямительный диод ${model} в чёрном корпусе.`,
+      : use === "schottky"
+        ? `Диод Шоттки ${model} в чёрном корпусе.`
+        : `Выпрямительный диод ${model} в чёрном корпусе.`,
   listSlideSwitch: () =>
     "Ползунковый переключатель SPDT: три ножки с шагом 2,54 мм, как отверстия макетной платы.",
   listSlidePotentiometer: (ohms) =>
@@ -1352,6 +1363,8 @@ export const RUSSIAN_PAGE: PageWords = {
     "Каждый переключатель DIP-переключателя соединяет свои две ножки, пока он включён. Одна ножка идёт на землю, другая на свой вывод, который скрипт подтягивает вверх внутри Pico, так что вывод читает 1, пока переключатель выключен, и 0, пока он включён. Если подключить переключатели к 3V3(OUT), каждому выводу понадобится подтяжка вниз, а на встроенную подтяжку Pico 2 W нельзя положиться.",
   diodeAlike: (models) =>
     `На пути светодиода подойдёт любой из диодов ${russianList(models)}: светодиоду нужно гораздо меньше тока, чем выдерживает каждый из них.`,
+  diodeGate: (models) =>
+    `Диод от базы мультивибратора к коллектору триггера должен быть диодом Шоттки, ${russianList(models).replace(" и ", " или ")}: на нём падает около 0,2 В, а на 1N4148 около 0,7 В, и база мультивибратора осталась бы достаточно высокой, чтобы он продолжал мигать. Его полоса смотрит к триггеру. Перевёрнутый, он ничего не останавливает, а триггер больше не держит другой светодиод: тот горит, только пока нажата его кнопка. Ничего не портится.`,
   ceramicCode: (code, nanofarads) =>
     `Керамический конденсатор ставится любой стороной. Номинал напечатан на корпусе кодом в пикофарадах: две цифры, затем число нулей после них. ${code} означает ${nanofarads}.`,
   chargeResistor: (low, high) =>

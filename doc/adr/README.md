@@ -140,3 +140,4 @@ Each new record adds a row here.
 | [0067](0067-put-a-label-past-the-end-nearer-its-part-on-a-board-with-a-supply.md)                                | Put a label past the end nearer its part, on a board with a supply                                 |
 | [0068](0068-let-a-flasher-sound-an-active-buzzer-beside-one-of-its-lights-on-a-supply.md)                        | Let a flasher sound an active buzzer beside one of its lights, on a supply                         |
 | [0069](0069-let-a-circuit-with-a-supply-stand-on-a-full-size-breadboard-its-rails-split.md)                      | Let a circuit with a supply stand on a full-size breadboard, its rails split halfway               |
+| [0070](0070-let-a-latch-stop-a-flasher-through-a-schottky-diode-on-a-supply.md)                                  | Let a latch stop a flasher through a Schottky diode, on a supply                                   |

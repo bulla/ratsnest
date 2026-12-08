@@ -700,7 +700,7 @@ describe("a jumper that arches over the board (scratchpi's ADR 0166)", () => {
   const arches = (layout: Layout) =>
     layout.steps.flatMap((step) => step.parts).filter((p) => p.kind === "wire" && p.arch);
 
-  it("is how a d-pad reaches BTN1 and BTN4, and a ring and a screen 5 V, and nothing else", () => {
+  it("is how a d-pad reaches BTN1 and BTN4, a ring and a screen 5 V, and a flasher a latch's diode, and nothing else", () => {
     expect(arches(FIXTURES["d-pad"].layout)).toEqual([
       { kind: "wire", from: "j18", to: "j25", role: "signal", arch: true },
       { kind: "wire", from: "b21", to: "b28", role: "signal", arch: true },
@@ -715,7 +715,18 @@ describe("a jumper that arches over the board (scratchpi's ADR 0166)", () => {
     expect(arches(FIXTURES["screen-on-i2c"].layout)).toEqual([
       { kind: "wire", from: "a2", to: "a23", role: "power", arch: true },
     ]);
-    const arching = new Set(["d-pad", "rgb-led-and-d-pad", "ring-and-button", "screen-on-i2c"]);
+    // A latch's diode to a flasher's base, under the board past the buzzer and the flasher's light,
+    // whose holes in rows g to j its jumper would otherwise lie over (ADR 0070).
+    expect(arches(FIXTURES["flashing-stopped-by-a-latch"].layout)).toEqual([
+      { kind: "wire", from: "j29", to: "j44", role: "signal", arch: true },
+    ]);
+    const arching = new Set([
+      "d-pad",
+      "rgb-led-and-d-pad",
+      "ring-and-button",
+      "screen-on-i2c",
+      "flashing-stopped-by-a-latch",
+    ]);
     for (const id of FIXTURE_IDS)
       if (!arching.has(id)) expect(arches(FIXTURES[id].layout)).toEqual([]);
   });
@@ -1340,7 +1351,7 @@ describe("a diode on a light's way (ADR 0049)", () => {
     ]);
     expect(beside).toContain("the red LED has no resistor between + and −");
     expect(beside).toContain(
-      "the 1N4148 with its anode in g14 is on no light's way: it goes between + and a light's resistor, or between a light and −, its band towards −",
+      "the 1N4148 with its anode in g14 is on no light's way: it goes between + and a light's resistor, or between a light and −, its band towards −, or from a flasher's base to a latch's collector, its band towards the latch",
     );
   });
 
@@ -1865,6 +1876,70 @@ describe("a bar graph's segments, each on a pin and through a resistor array to 
     );
     expect(found).toContain(
       "the 330 Ω resistor array with its common leg in a26 has no use ratsnest knows on a supply: a resistor array takes a bar graph's segments to ground, on a Pico (ADR 0059)",
+    );
+  });
+});
+
+describe("a latch stopping a flasher through a Schottky diode, on a supply (ADR 0070)", () => {
+  const { circuit, layout } = FIXTURES["flashing-stopped-by-a-latch"];
+  const problems = (edit: (parts: Part[]) => Part[]) =>
+    wiringProblems(circuit, edited(layout, edit));
+  const gate = (next: Part | null) => (parts: Part[]) =>
+    replace(parts, (p) => p.kind === "diode", next);
+  const resistor = (from: string, next: Part | null) => (parts: Part[]) =>
+    replace(parts, (p) => p.kind === "resistor" && p.from === from, next);
+  const STOPPING = "the 2N3904 with its emitter in f21";
+  const BUZZING = "the 2N3904 with its emitter in f40";
+
+  it("takes a 1N5819 from the buzzer's transistor's base to a latch's collector, its band towards the latch", () => {
+    expect(wiringProblems(circuit, layout)).toEqual([]);
+  });
+
+  it("finds it in backwards, its band towards the flasher", () => {
+    expect(
+      problems(gate({ kind: "diode", model: "1N5819", anode: "h24", cathode: "h29" })),
+    ).toEqual([
+      "the 1N5819 with its anode in h24 is in backwards: its anode goes on the flasher's base, and its band towards the latch's collector",
+    ]);
+  });
+
+  it("finds a diode that is not a Schottky one, which leaves the flasher running", () => {
+    expect(
+      problems(gate({ kind: "diode", model: "1N4148", anode: "h29", cathode: "h24" })),
+    ).toEqual([
+      `the 1N4148 with its anode in h29 takes about 0.7 V, which leaves the base of ${BUZZING} high enough to turn it on while ${STOPPING} is on: take a Schottky diode, the 1N5819 (ADR 0070)`,
+    ]);
+  });
+
+  it("finds a latch's resistor from the other collector over 22 kΩ, on either half, once", () => {
+    const large = `'s resistor from the other transistor's collector is 47 kΩ, too large for a latch that stops a flasher: 22 kΩ at most, so that its half holds its collector down on the flasher's base current too (ADR 0070)`;
+    expect(
+      problems(resistor("h9", { kind: "resistor", ohms: 47000, from: "h9", to: "h22" })),
+    ).toEqual([`${STOPPING}${large}`]);
+    expect(
+      problems(resistor("i23", { kind: "resistor", ohms: 47000, from: "i23", to: "i8" })),
+    ).toEqual([`the 2N3904 with its emitter in f7${large}`]);
+  });
+
+  it("finds it holding off the flasher's other transistor, which leaves the buzzer sounding", () => {
+    const other = problems((parts) =>
+      replace(parts, (p) => p.kind === "wire" && p.from === "j29", {
+        kind: "wire",
+        from: "j29",
+        to: "g52",
+        role: "signal",
+      }),
+    );
+    expect(other).toEqual([
+      `the 1N5819 with its anode in h29 holds off the 2N3904 with its emitter in f51, which leaves ${BUZZING} on and its buzzer sounding while the latch holds: its anode goes on the base of the buzzer's transistor`,
+    ]);
+  });
+
+  it("finds it on no transistor's base, and says both uses a diode has", () => {
+    expect(
+      problems((parts) => parts.filter((p) => !(p.kind === "wire" && p.from === "j29"))),
+    ).toContain(
+      "the 1N5819 with its anode in h29 is on no light's way: it goes between + and a light's resistor, or between a light and −, its band towards −, or from a flasher's base to a latch's collector, its band towards the latch",
     );
   });
 });
