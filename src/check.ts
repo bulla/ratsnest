@@ -61,6 +61,7 @@ export function checkSource(source: string, file: string): Checked {
         orientation,
         PAGE_WORDS[each].ohms,
         !isSupplied(circuit),
+        isSupplied(circuit) ? (circuit.setup.breadboard ?? "half") : "half",
       )) {
         const key = `${orientation}°|${problem}`;
         met.set(key, (met.get(key) ?? new Set()).add(each));

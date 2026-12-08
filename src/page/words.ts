@@ -56,6 +56,8 @@ export interface PageWords {
 
   /** The drawing's own title, on one breadboard or two (scratchpi's ADR 0226), and its description's start. */
   readonly drawingTitle: (circuit: string, boards: number) => string;
+  /** The same, on a full-size breadboard (ADR 0069). */
+  readonly fullDrawingTitle: (circuit: string) => string;
   /** Where the Pico sits and which way its USB points, at the drawing's quarter turn (ADR 0003). */
   readonly drawingIntro: (orientation: Orientation) => string;
 
@@ -218,6 +220,8 @@ export interface PageWords {
   readonly listPico: string;
   /** One half-size breadboard, or two that join along their long sides (scratchpi's ADR 0226). */
   readonly listBreadboard: (count: number) => string;
+  /** One full-size breadboard, whose rails may be split halfway (ADR 0069). */
+  readonly listFullBreadboard: string;
   readonly listLed: (name: string) => string;
   readonly listRgbLed: (name: string) => string;
   readonly listRing: (name: string) => string;
@@ -452,6 +456,7 @@ export const ENGLISH_PAGE: PageWords = {
 
   drawingTitle: (circuit, boards) =>
     `${circuit}, on ${boards > 1 ? "two half-size breadboards" : "a half-size breadboard"}`,
+  fullDrawingTitle: (circuit) => `${circuit}, on a full-size breadboard`,
   drawingIntro: (orientation) =>
     `A Pico 2 W across the middle of the breadboard, its USB ${ENGLISH_USB[orientation]}.`,
 
@@ -544,6 +549,8 @@ export const ENGLISH_PAGE: PageWords = {
       other:
         "Half-size breadboards: 30 columns each, with a rail the whole length of each side. They join along their long sides.",
     }),
+  listFullBreadboard:
+    "Full-size breadboard: 830 points, 63 columns. Some split each rail halfway: the wires across the middle of the rails join the two halves, and do no harm on a board that does not.",
   listLed: (name) => `${capitalised(name)}, 5 mm.`,
   listRgbLed: (name) => `${capitalised(name)}: a 10 mm addressable LED. It needs no resistor.`,
   listRing: (name) =>
@@ -796,6 +803,7 @@ export const FRENCH_PAGE: PageWords = {
 
   drawingTitle: (circuit, boards) =>
     `${circuit}, sur ${boards > 1 ? "deux plaques d’essai demi-taille" : "une plaque d’essai demi-taille"}`,
+  fullDrawingTitle: (circuit) => `${circuit}, sur une plaque d’essai pleine taille`,
   drawingIntro: (orientation) =>
     `Un Pico 2 W au milieu de la plaque d’essai, son port USB ${FRENCH_USB[orientation]}.`,
 
@@ -894,6 +902,7 @@ export const FRENCH_PAGE: PageWords = {
       other: more,
     });
   },
+  listFullBreadboard: `Plaque d’essai pleine taille${NNBSP}: 830 points, 63 colonnes. Certaines coupent chaque rail en son milieu${NNBSP}: les fils au milieu des rails en relient les deux moitiés, et ne gênent pas sur une plaque qui ne les coupe pas.`,
   listLed: (name) => `${capitalised(name)}, 5 mm.`,
   listRgbLed: (name) =>
     `${capitalised(name)}${NNBSP}: une LED adressable de 10 mm. Elle n’a besoin d’aucune résistance.`,
@@ -1156,6 +1165,7 @@ export const RUSSIAN_PAGE: PageWords = {
 
   drawingTitle: (circuit, boards) =>
     `${circuit}: ${boards > 1 ? "на двух половинных макетных платах" : "на половинной макетной плате"}`,
+  fullDrawingTitle: (circuit) => `${circuit}: на полноразмерной макетной плате`,
   drawingIntro: (orientation) =>
     `Pico 2 W посередине макетной платы, его USB ${RUSSIAN_USB[orientation]}.`,
 
@@ -1252,6 +1262,8 @@ export const RUSSIAN_PAGE: PageWords = {
       other:
         "Половинные макетные платы: по 30 столбцов, с шиной по всей длине каждой стороны. Они соединяются длинными сторонами.",
     }),
+  listFullBreadboard:
+    "Полноразмерная макетная плата: 830 точек, 63 столбца. У некоторых каждая шина разрезана посередине: провода посередине шин соединяют её половины и не мешают на плате без разреза.",
   listLed: (name) => `${capitalised(name)}, 5 мм.`,
   listRgbLed: (name) => `${capitalised(name)}: адресуемый светодиод 10 мм. Резистор не нужен.`,
   listRing: (name) =>

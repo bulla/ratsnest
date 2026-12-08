@@ -1,5 +1,6 @@
 import { ceramicCode } from "../ceramics";
 import type { ButtonColour, Layout, LedColour, PlainLed, ShownCircuit } from "../circuit";
+import { breadboardOf } from "../circuit";
 import { DIODE_NAMES, DIODES, type DiodeName } from "../diodes";
 import {
   barGraphLegsOf,
@@ -433,7 +434,9 @@ function partsListHtml(
   const boards = usesSecondBoard(parts) ? 2 : 1;
   const items: [number, string][] = [
     [1, circuit.supply ? words.listSupply(circuit.supply.volts) : words.listPico],
-    [boards, words.listBreadboard(boards)],
+    breadboardOf(circuit) === "full"
+      ? [1, words.listFullBreadboard]
+      : [boards, words.listBreadboard(boards)],
   ];
   for (const part of parts) {
     if (part.kind === "led") items.push([1, words.listLed(escaped(names.led(part.led)))]);
@@ -714,10 +717,22 @@ function drawingOf(circuit: ShownCircuit, layout: Layout, inputs: PageInputs): s
     ohms: words.ohms,
     parts: drawn,
     tags: supply ? [] : tagsOf(layout),
-    ...(supply ? { supply: { rails: supply.rails, label: volts, group: SUPPLY_GROUP } } : {}),
+    ...(supply
+      ? {
+          supply: {
+            rails: supply.rails,
+            label: volts,
+            group: SUPPLY_GROUP,
+            breadboard: breadboardOf(circuit),
+          },
+        }
+      : {}),
     ledColour,
     buttonColour: (button) => buttonColourOf(circuit, button),
-    title: words.drawingTitle(circuit.name, usesSecondBoard(parts) ? 2 : 1),
+    title:
+      breadboardOf(circuit) === "full"
+        ? words.fullDrawingTitle(circuit.name)
+        : words.drawingTitle(circuit.name, usesSecondBoard(parts) ? 2 : 1),
     description: [
       supply ? words.supplyIntro(volts, orientation) : words.drawingIntro(orientation),
       ...layout.steps.flatMap((step) =>

@@ -690,6 +690,50 @@ describe("a circuit's setup (ADR 0037)", () => {
   });
 });
 
+describe("a full-size breadboard (ADR 0069)", () => {
+  const full = (change: (data: Record<string, unknown>) => void) => {
+    const data = structuredClone(
+      supplyFileOf(FIXTURES["two-lights-flashing-on-a-full-size-board"]),
+    ) as unknown as Record<string, unknown>;
+    change(data);
+    return data;
+  };
+  const setupOf = (data: Record<string, unknown>) => data.setup as Record<string, unknown>;
+
+  it("takes holes to column 63, and its rails' to 59, on a circuit with a supply", () => {
+    expect(said(full(() => {}))).toEqual([]);
+    expect(said(full((data) => (part(data, 1, 0).emitter = "f63")))).toEqual([]);
+    expect(said(full((data) => (part(data, 1, 0).emitter = "f64")))).toEqual([
+      "steps[1].parts[0].emitter is not a hole on a full-size breadboard: holes are named as it prints them, `a45` or `top-43`, from column 1 to 63, and its rails to column 59 (ADR 0069)",
+    ]);
+    expect(said(full((data) => (part(data, 1, 1).to = "bottom-60")))).toHaveLength(1);
+  });
+
+  it("has no second board", () => {
+    expect(said(full((data) => (part(data, 1, 0).emitter = "2:f39")))).toHaveLength(1);
+  });
+
+  it("is what a hole past column 30 needs, which the refusal says", () => {
+    const half = said(full((data) => delete setupOf(data).breadboard));
+    expect(half).toContain(
+      'steps[1].parts[0].emitter is past column 30, where a half-size breadboard ends: a circuit with a supply may stand on a full-size one, by `breadboard: "full"` in its `setup` (ADR 0069)',
+    );
+    expect(said(full((data) => (setupOf(data).breadboard = "half")))).toEqual(half);
+  });
+
+  it("is `half` or `full`, and a board it does not know is the one thing said", () => {
+    expect(said(full((data) => (setupOf(data).breadboard = "830")))).toEqual([
+      "setup.breadboard is not one of `half` or `full`",
+    ]);
+  });
+
+  it("is a supply's alone: a circuit with a Pico stands across the middle of a half-size board", () => {
+    expect(said(changed((data) => (setupOf(data).breadboard = "full")))).toEqual([
+      "setup.breadboard is a supply's alone: a circuit with a Pico stands on a half-size breadboard, the Pico across its middle (ADR 0069)",
+    ]);
+  });
+});
+
 describe("a DIP switch's fields (ADR 0054)", () => {
   const dip = (part: Record<string, unknown>) =>
     changed(

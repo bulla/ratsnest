@@ -1,4 +1,4 @@
-import type { Part } from "./drawing/breadboard";
+import type { BreadboardSize, Part } from "./drawing/breadboard";
 import type {
   ButtonColour,
   Circuit,
@@ -21,9 +21,14 @@ export type { ButtonColour, GpioPin, LedColour, RgbPin };
 
 /**
  * A supply's voltage and the rails its leads go in, as the engine places, draws and checks it
- * (ADR 0032): a circuit's `setup`, once it says it is a supply (ADR 0037).
+ * (ADR 0032): a circuit's `setup`, once it says it is a supply (ADR 0037), and the breadboard it
+ * stands on, when it says (ADR 0069).
  */
-export type Supply = Pick<SupplySetup, "volts" | "rails">;
+export type Supply = Pick<SupplySetup, "volts" | "rails" | "breadboard">;
+
+/** The breadboard a circuit stands on: half-size unless its supply says full-size (ADR 0069). */
+export const breadboardOf = (circuit: { readonly supply?: Supply }): BreadboardSize =>
+  circuit.supply?.breadboard ?? "half";
 
 /** Whether a circuit's board is set up with a supply in the Pico's place (ADR 0032, ADR 0037). */
 export const isSupplied = (circuit: Circuit): circuit is SupplyCircuit =>
@@ -51,6 +56,9 @@ export const SUPPLY_VOLTS = [3, 3.7, 4.5, 5] as const satisfies readonly Supply[
 
 /** The pairs of rails a supply's leads can go in. */
 export const SUPPLY_RAILS = ["top", "bottom"] as const satisfies readonly Supply["rails"][];
+
+/** The breadboards a circuit with a supply can stand on (ADR 0069). */
+export const BREADBOARD_SIZES = ["half", "full"] as const satisfies readonly BreadboardSize[];
 
 /**
  * The lights that need about 3 V, whose 5 mm LEDs are made the way a blue one is (ADR 0033): the 3 V

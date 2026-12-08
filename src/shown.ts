@@ -42,7 +42,11 @@ export function shownIn(
     return {
       circuit: {
         ...shown,
-        supply: { volts: circuit.setup.volts, rails: circuit.setup.rails },
+        supply: {
+          volts: circuit.setup.volts,
+          rails: circuit.setup.rails,
+          ...(circuit.setup.breadboard ? { breadboard: circuit.setup.breadboard } : {}),
+        },
         buzzers: (circuit.buzzers ?? []).map(named),
       },
       layout: { steps, test: say(circuit.test) },

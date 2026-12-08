@@ -1197,3 +1197,26 @@ describe("a page with an active buzzer, on a supply (ADR 0068)", () => {
     }
   });
 });
+
+describe("a page on a full-size breadboard (ADR 0069)", () => {
+  const { circuit, layout } = FIXTURES["two-lights-flashing-on-a-full-size-board"];
+  const inLanguage = (language: "en" | "fr" | "ru") =>
+    wiringPage(circuit, layout, FILES, { language });
+
+  it("lists one full-size board, and says what the wires across its rails' middle are for", () => {
+    const html = inLanguage("en");
+    expect(html).toMatch(
+      /<span class="count">1<\/span><span>Full-size breadboard: 830 points, 63 columns\. Some split each rail halfway: the wires across the middle of the rails join the two halves/,
+    );
+    expect(html).not.toContain("Half-size");
+    expect(html).toContain("Two lights flashing on a full-size board, on a full-size breadboard");
+  });
+
+  it("says it in French and Russian, every character in Nunito's files", () => {
+    expect(words(inLanguage("fr"))).toContain("Plaque d’essai pleine taille");
+    expect(words(inLanguage("ru"))).toContain("Полноразмерная макетная плата: 830 точек");
+    for (const language of ["fr", "ru"] as const) {
+      expect([...written(inLanguage(language))].filter((c) => !fileOf(c))).toEqual([]);
+    }
+  });
+});

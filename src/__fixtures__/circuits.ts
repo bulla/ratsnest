@@ -54,6 +54,7 @@ export const FIXTURE_IDS = [
   "phototransistor-read",
   "two-lights-latched",
   "two-lights-flashing-with-a-buzzer",
+  "two-lights-flashing-on-a-full-size-board",
 ] as const;
 
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -1419,6 +1420,82 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
       script:
         "from machine import ADC\n\nsensor = ADC(27)\nprint(sensor.read_u16() * 100 // 65535)",
       test: "Thonny's shell shows the light, which falls when the sensor is covered.",
+    },
+  },
+  "two-lights-flashing-on-a-full-size-board": {
+    circuit: {
+      name: "Two lights flashing on a full-size board",
+      description:
+        "The two lights flashing, on the right half of a full-size breadboard, its bottom rails joined across their middle.",
+      credit: SUPPLY_CREDIT,
+      supply: { volts: 4.5, rails: "bottom", breadboard: "full" },
+      leds: [
+        { id: "green", name: "green LED", colour: "green" },
+        { id: "blue", name: "blue LED", colour: "blue" },
+      ],
+      buttons: [],
+      buzzers: [],
+    },
+    layout: {
+      steps: [
+        {
+          title: "Join each bottom rail's two halves",
+          note: "Some full-size boards split their rails in the middle, and these wires join the halves.",
+          parts: [
+            { kind: "wire", from: "bottom+29", to: "bottom+31", role: "power" },
+            { kind: "wire", from: "bottom-29", to: "bottom-31", role: "ground" },
+          ],
+        },
+        {
+          title: "The left transistor and its base resistor",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f39", base: "f40", collector: "f41" },
+            { kind: "wire", from: "j39", to: "bottom-39", role: "ground" },
+            { kind: "resistor", ohms: 33000, from: "j40", to: "bottom+40" },
+          ],
+        },
+        {
+          title: "The green LED",
+          parts: [
+            { kind: "led", led: "green", anode: "f35", cathode: "f36" },
+            { kind: "wire", from: "j35", to: "bottom+35", role: "power" },
+            { kind: "resistor", ohms: 330, from: "h36", to: "h41" },
+          ],
+        },
+        {
+          title: "The right transistor and its base resistor",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f50", base: "f51", collector: "f52" },
+            { kind: "wire", from: "j50", to: "bottom-50", role: "ground" },
+            { kind: "resistor", ohms: 33000, from: "j51", to: "bottom+51" },
+          ],
+        },
+        {
+          title: "The blue LED",
+          parts: [
+            { kind: "led", led: "blue", anode: "f57", cathode: "f56" },
+            { kind: "wire", from: "j57", to: "bottom+57", role: "power" },
+            { kind: "resistor", ohms: 330, from: "h52", to: "h56" },
+          ],
+        },
+        {
+          title: "A capacitor from the left collector to the right base",
+          parts: [
+            { kind: "electrolytic", microfarads: 47, plus: "f44", minus: "f45" },
+            { kind: "wire", from: "g41", to: "g44", role: "signal" },
+            { kind: "wire", from: "h45", to: "h51", role: "signal" },
+          ],
+        },
+        {
+          title: "A capacitor from the right collector to the left base",
+          parts: [
+            { kind: "electrolytic", microfarads: 4.7, plus: "f48", minus: "f47" },
+            { kind: "wire", from: "g52", to: "g48", role: "signal" },
+            { kind: "wire", from: "i47", to: "i40", role: "signal" },
+          ],
+        },
+      ],
+      test: "The green LED and the blue one flash in turn, the green one dark only for a moment.",
     },
   },
 };
