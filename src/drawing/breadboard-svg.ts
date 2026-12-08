@@ -1107,6 +1107,7 @@ function placeTag(part: Lying, others: readonly Part[]): { at: Point; lines: num
         if (inside(centre, BUTTON_BODY_MM / 2 + 0.4)) return false;
       }
       if (other.kind === "electrolytic" && overlap(box, canBoxOf(other))) return false;
+      if (other.kind === "buzzer" && overlap(box, buzzerBoxOf(other))) return false;
       if (other.kind === "transistor" && overlap(box, to92BoxOf(other))) return false;
       if (other.kind === "ceramic" && overlap(box, discBoxOf(other))) return false;
       if (other.kind === "slideSwitch" && overlap(box, slideBoxOf(other))) return false;
@@ -1443,11 +1444,25 @@ function drawButton(part: Extract<Part, { kind: "button" }>, cap: ButtonColour):
   return out.join("");
 }
 
-/** A passive buzzer, seen from the side: a short black cylinder standing on two legs. */
+/**
+ * A buzzer, seen from the side: a short black cylinder standing on two legs. A passive one, on a
+ * Pico, and an active one, with a supply (ADR 0068), look the same.
+ */
 const BUZZER_RADIUS_MM = 5.5;
 const BUZZER_HEIGHT_MM = 6;
 /** How far its body stands off the board: enough that its legs show under the rim. */
 const BUZZER_LIFT_MM = 2.6;
+/** How far its rounded rim and top reach past its body's straight sides, up and down. */
+const BUZZER_RIM_MM = 1.3;
+
+/** The box a buzzer stands over on the board's own drawing, its rim and its top included. */
+export function buzzerBoxOf(part: Extract<Part, { kind: "buzzer" }>): Box {
+  const p = holeCentre(part.plus);
+  const mid = (p.x + holeCentre(part.minus).x) / 2;
+  const bottom = p.y - BUZZER_LIFT_MM + BUZZER_RIM_MM;
+  const top = p.y - BUZZER_LIFT_MM - BUZZER_HEIGHT_MM - BUZZER_RIM_MM;
+  return { x: mid - BUZZER_RADIUS_MM, y: top, w: 2 * BUZZER_RADIUS_MM, h: bottom - top };
+}
 
 function drawBuzzer(plus: Hole, minus: Hole): string {
   const p = holeCentre(plus);
@@ -1457,7 +1472,7 @@ function drawBuzzer(plus: Hole, minus: Hole): string {
   const r = BUZZER_RADIUS_MM;
   const bottom = y - BUZZER_LIFT_MM;
   const top = bottom - BUZZER_HEIGHT_MM;
-  const ry = 1.3;
+  const ry = BUZZER_RIM_MM;
   return (
     line(p.x, y, p.x, bottom, `stroke="${token("lead")}" stroke-width="0.5"`) +
     line(m.x, y, m.x, bottom, `stroke="${token("lead")}" stroke-width="0.5"`) +
@@ -3128,13 +3143,15 @@ export function leaderOf(
 /**
  * The box a standing part takes on the board's own drawing, which a light's leader rises over rather
  * than run behind (ADR 0047, ADR 0050): a transistor's case, a capacitor's can or disc, a slide
- * switch's shell and its slide (ADR 0052), a light's lens down to its legs' holes, and a button's body
- * with its legs.
+ * switch's shell and its slide (ADR 0052), a buzzer's body (ADR 0068), a light's lens down to its
+ * legs' holes, and a button's body with its legs.
  */
 function standingBoxOf(part: Part): Box | undefined {
   switch (part.kind) {
     case "transistor":
       return to92BoxOf(part);
+    case "buzzer":
+      return buzzerBoxOf(part);
     case "electrolytic":
       return canBoxOf(part);
     case "ceramic":

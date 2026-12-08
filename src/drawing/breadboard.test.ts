@@ -26,6 +26,7 @@ import {
 import {
   ARCH_LIFT_MM,
   type Breadboard,
+  buzzerBoxOf,
   clearTagOf,
   crowdingProblems,
   DISC_MM,
@@ -1223,5 +1224,45 @@ describe("a bar graph across the channel and a resistor array standing over its 
     const hole = holeCentre("a24");
     expect(box.y + box.h).toBeLessThan(hole.y);
     expect(box.y).toBeGreaterThan(hole.y - 3 * 2.54);
+  });
+});
+
+describe("a buzzer standing in the board (ADR 0068)", () => {
+  const buzzer: Part = { kind: "buzzer", buzzer: "buzzer", plus: "f5", minus: "f8" };
+  if (buzzer.kind !== "buzzer") throw new Error("Not a buzzer");
+
+  it("stands over the channel and the rows above its legs, centred on them", () => {
+    const box = buzzerBoxOf(buzzer);
+    expect(box.x + box.w / 2).toBeCloseTo(
+      (holeCentre(buzzer.plus).x + holeCentre(buzzer.minus).x) / 2,
+      6,
+    );
+    // Short of row f, its legs' row, and over the channel and row e, up to row d.
+    expect(box.y + box.h).toBeLessThan(rowY("f"));
+    expect(box.y).toBeLessThan(rowY("e"));
+    expect(box.y).toBeGreaterThan(rowY("d"));
+  });
+
+  it("keeps a value tag off its body, even where that leaves the tag no room of its own", () => {
+    // On a standing board, the 220 Ω resistor's tag fits only where the buzzer stands, or on the
+    // 1 kΩ resistor's tag.
+    const resistors: Part[] = [
+      { kind: "resistor", ohms: 220, from: "h3", to: "h8" },
+      { kind: "resistor", ohms: 1000, from: "j8", to: "bottom+8" },
+    ];
+    expect(crowdingProblems(resistors, 90, formatOhms, false)).toEqual([]);
+    expect(crowdingProblems([buzzer, ...resistors], 90, formatOhms, false)).toEqual([
+      "the 220 Ω resistor from h3 to h8's value tag is on the 1 kΩ resistor from j8 to bottom+8's value tag",
+    ]);
+  });
+
+  it("has a light's leader rise over it, rather than run behind it (ADR 0050)", () => {
+    // A light with the buzzer between it and the end its label is past.
+    const light: Part = { kind: "led", led: "red", anode: "f20", cathode: "f21" };
+    const beside: Part = { kind: "buzzer", buzzer: "buzzer", plus: "f24", minus: "f27" };
+    if (beside.kind !== "buzzer") throw new Error("Not a buzzer");
+    const top = buzzerBoxOf(beside).y;
+    expect(leaderOf(light, [light, beside], [light])?.run.y).toBeGreaterThan(top);
+    expect(leaderOf(light, [light, beside], [light, beside])?.run.y).toBeLessThan(top);
   });
 });
