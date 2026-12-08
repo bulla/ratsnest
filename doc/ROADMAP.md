@@ -38,8 +38,8 @@ holding one light or the other, the owner's first circuit from a video, is M26 (
 each part's label past the end nearer to it on a board with a supply (ADR 0067), and the flasher with
 a buzzer, an active buzzer beside a flasher's light, the second from that video, M27 (ADR 0068), and
 the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway, M28 (ADR 0069),
-and the Schottky diode, by which the latch stops the flasher beside it on that board, M29 (ADR 0070),
-none released yet.
+and the Schottky diode, by which the latch stops the flasher beside it on that board, M29 (ADR 0070).
+M26 to M29 are released together in 0.2.2.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict

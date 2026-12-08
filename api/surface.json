@@ -404,11 +404,20 @@
   "SupplyButton.name": [
     "required Text"
   ],
+  "SupplyBuzzer.id": [
+    "required string"
+  ],
+  "SupplyBuzzer.name": [
+    "required Text"
+  ],
   "SupplyCircuit extends": [
     "CircuitBase"
   ],
   "SupplyCircuit.buttons": [
     "optional readonly SupplyButton[]"
+  ],
+  "SupplyCircuit.buzzers": [
+    "optional readonly SupplyBuzzer[]"
   ],
   "SupplyCircuit.leds": [
     "optional readonly SupplyLed[]"
@@ -424,6 +433,9 @@
   ],
   "SupplyLed.name": [
     "required Text"
+  ],
+  "SupplySetup.breadboard": [
+    "optional \"half\" | \"full\""
   ],
   "SupplySetup.kind": [
     "required \"supply\""
@@ -490,7 +502,8 @@
   "type DiodeModel": [
     "1N4001",
     "1N4007",
-    "1N4148"
+    "1N4148",
+    "1N5819"
   ],
   "type GpioPin": [
     "{ readonly kind: \"gpio\"; readonly gpio: number }"
