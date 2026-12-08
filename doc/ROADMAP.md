@@ -176,8 +176,8 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   sensor and a light on one Pico, its script lighting it below a reading it chooses (ADR 0064).
 - **The bar graph lit from the DIP switch**, at the owner's asking: both on the second breadboard,
   each switch lighting its segment, the tutorial's later activities (ADR 0054, ADR 0058).
-- **A full-size breadboard**, probably drawn standing up, and **other boards**: the rest of the Pico
-  family first (ADR 0002, ADR 0003)
+- **A full-size breadboard for a circuit with a Pico**, which a circuit with a supply has had since
+  M28 (ADR 0069), and **other boards**: the rest of the Pico family first (ADR 0002, ADR 0003)
 - **Solid 2**, when something on a page has to change after it is made, such as a page that picks the
   four inputs and shows the result (ADR 0008)
 - **More languages**, each a table of the engine's sentences and its typography's rules (ADR 0010,
