@@ -522,6 +522,29 @@ button that switches no light by being held.
 - [x] At the owner's asking, each side's labels on its own side: on a board with a supply, a part's
       label past the end nearer to it, packed back from the supply's cell and leads (ADR 0067)
 
+### M27: the flasher with a buzzer
+
+M27 is done: the second circuit from the owner's video, a flasher of two 2N3904s whose two blue
+lights flash in turn on three AA batteries, with an active buzzer beside the left one that beeps each
+time it lights (ADR 0068). It brought a buzzer on a supply, an active one, and its one use there.
+
+- [x] The design, by simulation before any code: the one-capacitor circuit the owner saw does not
+      flash, the emitter-coupled flasher cannot drive a buzzer, and the two-capacitor flasher skips
+      beats with a buzzer unless a resistor from + to the buzzer's collector charges its capacitor
+      (ADR 0068)
+- [x] `buzzers` in a circuit with a supply, each naming no pin, and the parts list asking for an
+      active one there and a passive one on a Pico
+- [x] A buzzer on a supply held to its one use: its + leg on +, its other leg on a flasher's
+      transistor's collector, that transistor's base resistor 10 kΩ at most, and one resistor of
+      1 kΩ to 4.7 kΩ from + to that collector, accounted for as the buzzer's
+- [x] A light whose long leg is on + taken as the transistor's whose collector its short leg reaches,
+      before one its long leg reaches through a pull-up
+- [x] A buzzer's body kept clear by value tags, and risen over by a light's leader, as a capacitor's
+      can is
+- [x] `examples/flasher-with-a-buzzer.ts`, in English and French, and a test circuit with a variant
+      for every rule it is refused by
+- [x] The `circuit` skill's knowledge of the buzzer on a supply
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -950,3 +973,19 @@ button that switches no light by being held.
   on the battery and button; packed back before the cell, none does. The test that keeps labels off
   the cell first read only each label's anchor, and passed without the fix; it measures their words
   now.
+- 2026-12-08: M27. The owner brought the next circuit from the same video, the latch joined through a
+  diode to a flasher with a buzzer, on a full-size breadboard, and asked for the flasher alone first,
+  then the two together, in separate pull requests. The owner saw one capacitor between the flasher's
+  halves and a resistor beside it, and asked for values that make it flash. Simulated in ngspice
+  before anything was written, no arrangement of one capacitor and one resistor on the latch
+  flashed, and the emitter-coupled flasher, which has one capacitor, stopped once it had a buzzer to
+  drive; the two-capacitor flasher of M16 drove it, but skipped a beat now and then, until a 1 kΩ
+  resistor from + to the buzzer's collector charged the capacitor beside it, which is likely the
+  resistor in the photo (ADR 0068). The simulation also needed fine steps: coarse ones made beats skip
+  that a fine run did not. The first wiring check took the right light for the left transistor's,
+  backwards, because its long leg on + reached the left collector through that resistor; a light now
+  belongs to the collector its short leg reaches. The first layout's 10 kΩ tag had nowhere to go
+  beside the buzzer's arching jumper, and a later one hid a tag under the buzzer at 90°, which the
+  crowding check had not seen, since a buzzer had stood alone on its only page; its body now keeps
+  tags off and lifts a light's leader, and the layout found has the buzzer at the board's left end,
+  its jumper lying flat, and the capacitors swapped so that no tag crowds at any turn.

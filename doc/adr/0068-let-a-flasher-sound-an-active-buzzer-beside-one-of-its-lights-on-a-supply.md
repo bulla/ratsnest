@@ -64,8 +64,9 @@ light on each collector through 220 Ω, as in the video, the buzzer beside the l
 from + to the left collector, the left base fed through 10 kΩ and the right through 47 kΩ, 10 µF from
 the left collector to the right base and 220 µF from the right collector to the left base. The left
 light and the buzzer come on for about a third of a second, the right light for about two thirds,
-in turn. The buzzer stands at the board's left end and reaches the left collector by an arching
-jumper, as the video's long yellow wire does.
+in turn. The buzzer stands at the board's left end, as in the video, and a long jumper takes its
+other leg to the left collector, as the video's long yellow wire does; the left light's resistor and
+the pull-up meet it at that leg.
 
 ## Considered options
 
