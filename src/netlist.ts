@@ -79,6 +79,17 @@ export const BASE_OHMS_RANGE = [1000, 10000] as const;
  */
 export const SUPPLY_BASE_OHMS_RANGE = [10000, 100000] as const;
 /**
+ * What a flasher's base resistor can be at most, on the transistor that sounds a buzzer (ADR 0068):
+ * its collector carries the buzzer's 30 mA or so as well as its light's, and 10 kΩ, the least a
+ * flasher's base resistor can be, lets in enough at 4.5 V for a 2N3904 to carry 40 mA.
+ */
+export const BUZZER_BASE_OHMS = 10000;
+/**
+ * What the resistor from + to a buzzer's collector can be (ADR 0068): it charges the capacitor that
+ * collector feeds while the transistor is off, which the buzzer would otherwise carry, skipping beats.
+ */
+export const BUZZER_PULL_UP_OHMS_RANGE = [1000, 4700] as const;
+/**
  * How long each half of a flasher's beat can last, in seconds: about 0.69 times its base resistor
  * times its capacitor (ADR 0046). Shorter, and the lights blur into one; longer, and they seem to
  * have stopped.
@@ -153,6 +164,7 @@ type ButtonPart = Extract<Part, { kind: "button" }>;
 type Diode = Extract<Part, { kind: "diode" }>;
 type Light = Extract<Part, { kind: "led" }>;
 type ResistorPart = Extract<Part, { kind: "resistor" }>;
+type BuzzerPart = Extract<Part, { kind: "buzzer" }>;
 type SlideSwitch = Extract<Part, { kind: "slideSwitch" }>;
 type Transistor = Extract<Part, { kind: "transistor" }>;
 
@@ -753,10 +765,11 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     }
   }
 
-  // A buzzer: from its pin to ground, the + leg on the pin.
+  // A buzzer: from its pin to ground, the + leg on the pin. Every buzzer on a Pico names a pin, as
+  // the field checks hold it to.
   for (const buzzer of circuit.buzzers) {
     const part = parts.find((p) => p.kind === "buzzer" && p.buzzer === buzzer.id);
-    if (part?.kind !== "buzzer") continue;
+    if (part?.kind !== "buzzer" || !buzzer.pin) continue;
     const name = `the ${buzzer.name}`;
     const pin = gpioNet(buzzer.pin.gpio, name);
     if (!pin) continue;
@@ -1596,10 +1609,13 @@ function supplyWiringProblems(
       leg === collector || between(all, leg, collector).length === 1;
     const anode = all.find(stripOf(light.anode));
     const cathode = all.find(stripOf(light.cathode));
-    const transistor = transistors.find((t) => {
-      const collector = all.find(stripOf(t.collector));
-      return reaches(cathode, collector) || reaches(anode, collector);
-    });
+    // The transistor whose collector its short leg reaches, or else its long leg, backwards. A long leg
+    // on + reaches no collector of its own: one through a resistor from + is a buzzer's pull-up's
+    // (ADR 0068), and that light another transistor's, or none.
+    const collectorOf = (t: Transistor) => all.find(stripOf(t.collector));
+    const transistor =
+      transistors.find((t) => reaches(cathode, collectorOf(t))) ??
+      transistors.find((t) => anode !== plus && reaches(anode, collectorOf(t)));
     if (transistor) {
       const collector = all.find(stripOf(transistor.collector));
       const collectorName = `the ${transistor.model}'s collector`;
@@ -1732,6 +1748,9 @@ function supplyWiringProblems(
   const coupling = new Set<Part>();
   /** The buttons that set a latch's half, which switch no light by being held (ADR 0066). */
   const latching = new Set<Part>();
+  const buzzers = parts.filter((part): part is BuzzerPart => part.kind === "buzzer");
+  /** The buzzers beside a flasher's light, each on its transistor's collector (ADR 0068). */
+  const sounded = new Set<Part>();
   const netOf = (hole: Hole) => open.find(stripOf(hole));
   const range = SUPPLY_BASE_OHMS_RANGE.map(formatOhms).join(" to ");
   const inRange = (resistor: ResistorPart) =>
@@ -1839,6 +1858,40 @@ function supplyWiringProblems(
       );
       continue;
     }
+    // A buzzer beside its light, its + leg on + and its other leg on this collector (ADR 0068): this
+    // base fed through 10 kΩ, and one resistor from + to this collector, which charges the capacitor
+    // the collector feeds while the buzzer is silent.
+    const collector = netOf(transistor.collector);
+    const beside = buzzers.filter(
+      (buzzer) => netOf(buzzer.minus) === collector && netOf(buzzer.plus) === plusOf(open),
+    );
+    if (beside.length > 0) {
+      for (const buzzer of beside) sounded.add(buzzer);
+      const buzzer = describe(beside[0] as BuzzerPart, circuit);
+      if (fed && fed.ohms > BUZZER_BASE_OHMS) {
+        problems.push(
+          `${name}'s base resistor is ${formatOhms(fed.ohms)}, too large for ${buzzer} as well as its light: ${formatOhms(BUZZER_BASE_OHMS)} at most`,
+        );
+      }
+      const pullUps = between(open, plusOf(open), collector);
+      const pullUpRange = BUZZER_PULL_UP_OHMS_RANGE.map(formatOhms).join(" to ");
+      if (pullUps.length !== 1) {
+        problems.push(
+          `${name} needs one resistor of ${pullUpRange} from + to its collector, beside ${buzzer}, so that the capacitor its collector feeds charges through it while the buzzer is silent, not ${pullUps.length}`,
+        );
+      } else {
+        const pullUp = pullUps[0] as ResistorPart;
+        accounted.add(pullUp);
+        if (
+          pullUp.ohms < BUZZER_PULL_UP_OHMS_RANGE[0] ||
+          pullUp.ohms > BUZZER_PULL_UP_OHMS_RANGE[1]
+        ) {
+          problems.push(
+            `${describe(pullUp, circuit)}, from + to ${name}'s collector beside ${buzzer}, is outside ${pullUpRange}`,
+          );
+        }
+      }
+    }
     if (fed) {
       const seconds = 0.69 * fed.ohms * capacitor.microfarads * 1e-6;
       const [shortest, longest] = FLASH_SECONDS_RANGE;
@@ -1851,10 +1904,26 @@ function supplyWiringProblems(
     }
   }
 
+  // Every other buzzer: in backwards, or somewhere it has no use (ADR 0068).
+  for (const buzzer of buzzers) {
+    if (sounded.has(buzzer)) continue;
+    const name = describe(buzzer, circuit);
+    const collectors = transistors.map((transistor) => netOf(transistor.collector));
+    if (netOf(buzzer.minus) === plusOf(open) && collectors.includes(netOf(buzzer.plus))) {
+      problems.push(
+        `${name} is in backwards: its + leg goes on +, and its other leg on the transistor's collector`,
+      );
+    } else {
+      problems.push(
+        `${name} has no use ratsnest knows on a supply but beside a flasher's light: its + leg on +, and its other leg on that light's transistor's collector (ADR 0068)`,
+      );
+    }
+  }
+
   for (const resistor of resistors) {
     if (!accounted.has(resistor)) {
       problems.push(
-        `${describe(resistor, circuit)} is not a light's resistor, or a flasher's or a latch's base resistor`,
+        `${describe(resistor, circuit)} is not a light's resistor, a flasher's or a latch's base resistor, or a buzzer's pull-up`,
       );
     }
   }

@@ -819,7 +819,7 @@ describe("a circuit with a supply (ADR 0033)", () => {
 
   it("finds a resistor that is no light's", () => {
     expect(problems(add({ kind: "resistor", ohms: 330, from: "g25", to: "g28" }))).toContain(
-      "the 330 Ω resistor from g25 to g28 is not a light's resistor, or a flasher's or a latch's base resistor",
+      "the 330 Ω resistor from g25 to g28 is not a light's resistor, a flasher's or a latch's base resistor, or a buzzer's pull-up",
     );
   });
 });
@@ -1215,6 +1215,92 @@ describe("two transistors holding one light or the other, as a latch, on a suppl
     );
     expect(turned).toContain(
       "the blue LED is in backwards: its long leg must be towards +, and its short leg towards the 2N3904's collector",
+    );
+  });
+});
+
+describe("an active buzzer beside a flasher's light, on a supply (ADR 0068)", () => {
+  const { circuit, layout } = FIXTURES["two-lights-flashing-with-a-buzzer"];
+  const problems = (edit: (parts: Part[]) => Part[]) =>
+    wiringProblems(circuit, edited(layout, edit));
+  const LEFT = "the 2N3904 with its emitter in f10";
+  const pullUp = (next: Part | null) => (parts: Part[]) =>
+    replace(parts, (p) => p.kind === "resistor" && p.from === "j5", next);
+
+  it("takes it on a transistor's collector, beside its light, with a pull-up and a 10 kΩ base resistor", () => {
+    expect(wiringProblems(circuit, layout)).toEqual([]);
+  });
+
+  it("takes a light whose long leg is on + as its own transistor's, though a pull-up joins + to another collector", () => {
+    const sayings = problems((parts) => parts).filter((problem) => problem.includes("blue LED"));
+    expect(sayings).toEqual([]);
+  });
+
+  it("finds it in backwards", () => {
+    const turned = problems((parts) =>
+      replace(parts, (p) => p.kind === "buzzer", {
+        kind: "buzzer",
+        buzzer: "buzzer",
+        plus: "f5",
+        minus: "f2",
+      }),
+    );
+    expect(turned).toContain(
+      "the buzzer is in backwards: its + leg goes on +, and its other leg on the transistor's collector",
+    );
+  });
+
+  it("finds it off a flasher's collector, where it has no use", () => {
+    const apart = problems((parts) =>
+      replace(parts, (p) => p.kind === "wire" && p.from === "g5", null),
+    );
+    expect(apart).toContain(
+      "the buzzer has no use ratsnest knows on a supply but beside a flasher's light: its + leg on +, and its other leg on that light's transistor's collector (ADR 0068)",
+    );
+  });
+
+  it("finds a flasher's buzzer with no pull-up", () => {
+    expect(problems(pullUp(null))).toContain(
+      `${LEFT} needs one resistor of 1 kΩ to 4.7 kΩ from + to its collector, beside the buzzer, so that the capacitor its collector feeds charges through it while the buzzer is silent, not 0`,
+    );
+  });
+
+  it("finds a pull-up out of its range, and accounts for it as the buzzer's", () => {
+    const low = problems(pullUp({ kind: "resistor", ohms: 330, from: "j5", to: "bottom+5" }));
+    expect(low).toContain(
+      `the 330 Ω resistor from j5 to bottom+5, from + to ${LEFT}'s collector beside the buzzer, is outside 1 kΩ to 4.7 kΩ`,
+    );
+    expect(low.filter((problem) => problem.includes("is not a light's resistor"))).toEqual([]);
+  });
+
+  it("finds a base resistor too large for the buzzer as well as the light", () => {
+    const high = problems((parts) =>
+      replace(parts, (p) => p.kind === "resistor" && p.from === "j11", {
+        kind: "resistor",
+        ohms: 22000,
+        from: "j11",
+        to: "bottom+11",
+      }),
+    );
+    expect(high).toContain(
+      `${LEFT}'s base resistor is 22 kΩ, too large for the buzzer as well as its light: 10 kΩ at most`,
+    );
+  });
+
+  it("finds one on a latch's collector, which it has no use on", () => {
+    const latched = FIXTURES["two-lights-latched"];
+    const buzzer = { id: "buzzer", name: "buzzer" };
+    const found = wiringProblems(
+      { ...latched.circuit, buzzers: [buzzer] },
+      edited(latched.layout, (parts) => [
+        ...parts,
+        { kind: "buzzer", buzzer: "buzzer", plus: "a12", minus: "a15" },
+        { kind: "wire", from: "c12", to: "bottom+13", role: "power" },
+        { kind: "wire", from: "d15", to: "g9", role: "signal" },
+      ]),
+    );
+    expect(found).toContain(
+      "the buzzer has no use ratsnest knows on a supply but beside a flasher's light: its + leg on +, and its other leg on that light's transistor's collector (ADR 0068)",
     );
   });
 });

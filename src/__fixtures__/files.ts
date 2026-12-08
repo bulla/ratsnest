@@ -40,7 +40,10 @@ export function fileOf(fixture: Fixture): PicoCircuit {
       if (!button.pin) throw new Error(`${button.id} has no pin`);
       return { ...named(button), pin: button.pin };
     }),
-    buzzers: circuit.buzzers.map(named),
+    buzzers: circuit.buzzers.map((buzzer) => {
+      if (!buzzer.pin) throw new Error(`${buzzer.id} has no pin`);
+      return { ...named(buzzer), pin: buzzer.pin };
+    }),
     steps: stepsOf(fixture),
     script: en(layout.script),
     ...(layout.libraries ? { libraries: layout.libraries } : {}),
@@ -67,6 +70,7 @@ export function supplyFileOf(fixture: Fixture): SupplyCircuit {
       return unpinned(led) as NonNullable<SupplyCircuit["leds"]>[number];
     }),
     buttons: circuit.buttons.map(unpinned),
+    ...(circuit.buzzers.length > 0 ? { buzzers: circuit.buzzers.map(unpinned) } : {}),
     steps: stepsOf(fixture),
     test: en(layout.test),
   };

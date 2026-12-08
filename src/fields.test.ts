@@ -134,6 +134,14 @@ describe("a file's fields (ADR 0016)", () => {
     ]);
   });
 
+  it("give a buzzer on a Pico the pin that plays it, since a passive one plays nothing alone (ADR 0068)", () => {
+    const data = changed((data) => {
+      const [buzzer] = data.buzzers as Record<string, unknown>[];
+      if (buzzer) delete buzzer.pin;
+    }, "buzzer-and-button");
+    expect(said(data)).toEqual(["buzzers[0] has no `pin`, a pin"]);
+  });
+
   it("give an RGB light a pin that says how many are chained on it", () => {
     const data = changed((data) => {
       const [led] = data.leds as Record<string, unknown>[];
@@ -511,10 +519,21 @@ describe("a circuit with a supply (ADR 0032)", () => {
     );
   });
 
-  it("has no buzzer, RGB LED or script, which need a Pico", () => {
-    expect(said(supplied((data) => (data.buzzers = [])))).toEqual([
-      "buzzers is not a field of a circuit with a supply: a buzzer needs a Pico to drive it (ADR 0032)",
+  it("takes an active buzzer, which names no pin, since the supply powers it (ADR 0068)", () => {
+    const buzzing = () =>
+      structuredClone(
+        supplyFileOf(FIXTURES["two-lights-flashing-with-a-buzzer"]),
+      ) as unknown as Record<string, unknown>;
+    expect(said(buzzing())).toEqual([]);
+    const pinned = buzzing();
+    const [buzzer] = pinned.buzzers as Record<string, unknown>[];
+    if (buzzer) buzzer.pin = { kind: "gpio", gpio: 15 };
+    expect(said(pinned)).toEqual([
+      "buzzers[0].pin is a pin, which a buzzer in a circuit with a supply has none of: the supply powers it, so leave it out (ADR 0032)",
     ]);
+  });
+
+  it("has no RGB LED or script, which need a Pico", () => {
     expect(said(supplied((data) => (data.script = { en: "print(1)" })))).toEqual([
       "script is not a field of a circuit with a supply: it has no Pico to run a script, and its `test` says what to do instead (ADR 0032)",
     ]);
