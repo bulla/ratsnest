@@ -10,8 +10,6 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
-## [0.2.2] - 2026-12-08
-
 ### Added
 
 - A circuit may now start from a Raspberry Pi Zero 2 W, by `setup: { kind: "zero" }`. The engine
@@ -25,6 +23,10 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   its jumpers, says to shut it down before rewiring, and ends by running its Python script over SSH.
   The `circuit` skill knows it, and `examples/zero-push-button.ts` and `examples/zero-motion-light.ts`
   are the first two, the motion sensor past the top edge.
+
+## [0.2.2] - 2026-12-08
+
+### Added
 
 - Two NPN transistors on a supply may now latch one light or the other, an SR latch: each one's
   emitter on −, its light on its collector from + through 220 Ω to 1 kΩ, its base fed from the other
