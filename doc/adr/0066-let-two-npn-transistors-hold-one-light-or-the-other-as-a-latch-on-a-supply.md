@@ -1,6 +1,6 @@
 # ADR 0066: Let two NPN transistors hold one light or the other, as a latch, on a supply
 
-**Status:** Accepted · 2026-12-07
+**Status:** Accepted · 2026-12-07 · Amended by ADR-0070 (a latch that stops a flasher has its resistors from each collector to the other base at 22 kΩ at most)
 
 ## Context
 
