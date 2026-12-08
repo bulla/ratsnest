@@ -32,6 +32,7 @@ const BORN_IN_FORMAT_2 = [
   "five-switches.ts",
   "flasher-with-a-buzzer.ts",
   "high-side-switch.ts",
+  "latch-and-flasher.ts",
   "level-meter.ts",
   "light-sensor.ts",
   "motion-light.ts",

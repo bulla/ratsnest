@@ -38,6 +38,7 @@ holding one light or the other, the owner's first circuit from a video, is M26 (
 each part's label past the end nearer to it on a board with a supply (ADR 0067), and the flasher with
 a buzzer, an active buzzer beside a flasher's light, the second from that video, M27 (ADR 0068), and
 the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway, M28 (ADR 0069),
+and the Schottky diode, by which the latch stops the flasher beside it on that board, M29 (ADR 0070),
 none released yet.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
@@ -132,7 +133,8 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   circuit's libraries, M23 (ADR 0060 to ADR 0062), and the DHT20 temperature sensor, M24 (ADR 0063),
   and the light-dependent resistor and the phototransistor, M25 (ADR 0064, ADR 0065).
   The SR latch, M26, brought no part, but a transistor's second use on a supply (ADR 0066), and the
-  flasher with a buzzer, M27, the active buzzer on a supply, beside a flasher's light (ADR 0068).
+  flasher with a buzzer, M27, the active buzzer on a supply, beside a flasher's light (ADR 0068),
+  and the Schottky diode, M29, by which a latch stops a flasher (ADR 0070).
   The next comes from Later when a circuit needs it, and brings, as each of those did, its part's
   drawing, its kind in the format and the field checks, one rule in the wiring check, the step's
   sentence and the parts list's line in English, French and Russian, an example and a test circuit,
@@ -152,12 +154,9 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   than `4.7 kΩ`. Translated, each example would be refused until those two pull-downs move. The
   engine's test circuit in three languages is refused for the same reason, on purpose (ADR 0011).
 
-- **The rest of the owner's video, "fun with transistors"**, one circuit at a time, as the SR latch
-  and the flasher with a buzzer were (ADR 0066, ADR 0068): each that needs a new part or a new use
-  brings its record first. Next is the latch joined to the flasher through a diode, which the video
-  builds on a full-size breadboard: the board is M28 (ADR 0069), and next is a Schottky diode by
-  which the latch stops the flasher, since in the simulation a 1N4148 dropped too much to hold the
-  flasher's transistor off.
+- **The rest of the owner's video, "fun with transistors"**, one circuit at a time, as the SR latch,
+  the flasher with a buzzer and the two joined through a diode were (ADR 0066, ADR 0068 to
+  ADR 0070): each that needs a new part or a new use brings its record first.
 
 ## Later
 
@@ -165,7 +164,8 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   public, built by GitHub Actions. Which variants it serves and whether it has an index that links
   them, which ADR 0004 would have to allow, is a record of its own.
 - **More parts, each when a circuit needs it** (ADR 0038): rotary potentiometers, toggle switches,
-  relays, MOSFETs, Zener and Schottky diodes, and film capacitors
+  relays, MOSFETs, Zener diodes, and film capacitors. A small signal Schottky diode, such as the
+  BAT43, joins the 1N5819 when a reader holds one (ADR 0070)
 - **Two parts on one I2C bus**, the DHT20 showing its readings on the LCD: the check now refuses
   anything else on either's SDA or SCL (ADR 0060, ADR 0063), and the first such circuit brings that
   use.
@@ -222,3 +222,4 @@ file's Log.
 | M26       | The SR latch: two transistors hold one light or the other, set and reset by two buttons     | 0066, 0067                              |
 | M27       | The flasher with a buzzer: an active buzzer beeps beside one of a flasher's two lights      | 0068                                    |
 | M28       | The full-size breadboard: a supply's circuit on 63 columns, each rail split halfway         | 0069                                    |
+| M29       | The Schottky diode: a latch stops a flasher through a 1N5819, on a full-size breadboard     | 0070                                    |

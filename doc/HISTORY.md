@@ -568,6 +568,27 @@ joins them.
       refused by
 - [x] The `circuit` skill's knowledge of the full-size board
 
+### M29: the Schottky diode, by which a latch stops a flasher
+
+M29 is done: a diode on a supply has a second use, from a flasher's transistor's base to a latch's
+collector, by which the latch stops the flasher, and the 1N5819 Schottky diode joins the models
+ratsnest knows for it (ADR 0070). Its example is the owner's circuit from the video, the SR latch
+and the flasher with a buzzer side by side on a full-size breadboard, RESET stopping the flasher and
+SET starting it again.
+
+- [x] The decision, before any code: the 1N5819 alone, its band towards the latch, on the buzzer's
+      transistor, and the latch's crosswise resistors 22 kΩ at most, from a simulation of every
+      choice (ADR 0070), amending ADR 0049 and ADR 0066
+- [x] The 1N5819 in the format's `DiodeModel`, and in the field checks, as a Schottky diode
+- [x] The wiring check's second use, and a variant refused by each of its rules: in backwards, not a
+      Schottky diode, a latch's resistor over 22 kΩ, and holding off the transistor without the
+      buzzer; a diode in neither use says both
+- [x] The parts list's line for a Schottky diode, and the note that says why the latch needs one,
+      in English, French and Russian, in place of the notes for a diode on a light's way
+- [x] `examples/latch-and-flasher.ts`, laid out clear of every tag at every turn, and a test circuit
+      on the same layout
+- [x] The `circuit` skill's knowledge of the 1N5819 and of the latch that stops a flasher
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -1022,3 +1043,15 @@ joins them.
   as well, every part on it being off + or −; it now says that one thing, as a short does. The first
   field check said the same of every hole past column 30 on a half-size board, and now says that a
   supply's circuit may stand on a full-size one, which a Pico's cannot.
+- 2026-12-08: M29. Simulated first, a 1N4148 never stopped the flasher, and a Schottky diode did only
+  once the latch's crosswise resistors were 22 kΩ rather than ADR 0066's 47 kΩ: at a gain of 70 the
+  half that stopped the flasher could not hold its collector down on the flasher's base current as
+  well as its light's (ADR 0070). The simulation needed tight tolerances, or the latch flipped by
+  itself. Turned round in the simulation, the diode also kept the latch from holding its other light,
+  which the page's note now says. The two examples side by side on the full-size board, shifted by
+  thirty columns, crowded: a resistor in column 35 found its value tag exactly at the printed number's
+  margin, where the same resistor in column 5 had fitted, and every route for the diode near the
+  buzzer covered some tag. A search over every diode and jumper through a free column, keeping those
+  that lie over no hole in use and cross nothing, found none on the bottom rows until RESET moved
+  inside the latch, beside its transistor, and the buzzer one column left; then a diode in row h and
+  a long jumper arching under the board to the flasher's base cleared every turn.
