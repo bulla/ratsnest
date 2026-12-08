@@ -138,3 +138,4 @@ Each new record adds a row here.
 | [0065](0065-let-the-pico-read-the-light-through-a-phototransistor-its-collector-on-3v3.md)                       | Let the Pico read the light through a phototransistor, its collector on 3V3                        |
 | [0066](0066-let-two-npn-transistors-hold-one-light-or-the-other-as-a-latch-on-a-supply.md)                       | Let two NPN transistors hold one light or the other, as a latch, on a supply                       |
 | [0067](0067-put-a-label-past-the-end-nearer-its-part-on-a-board-with-a-supply.md)                                | Put a label past the end nearer its part, on a board with a supply                                 |
+| [0068](0068-let-a-flasher-sound-an-active-buzzer-beside-one-of-its-lights-on-a-supply.md)                        | Let a flasher sound an active buzzer beside one of its lights, on a supply                         |
