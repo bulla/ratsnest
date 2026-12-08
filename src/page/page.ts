@@ -386,7 +386,9 @@ function componentPins(circuit: ShownCircuit): { name: string; gpio: number }[] 
     ...circuit.buttons.flatMap((button) =>
       button.pin ? [{ name: button.name, gpio: button.pin.gpio }] : [],
     ),
-    ...circuit.buzzers.map((buzzer) => ({ name: buzzer.name, gpio: buzzer.pin.gpio })),
+    ...circuit.buzzers.flatMap((buzzer) =>
+      buzzer.pin ? [{ name: buzzer.name, gpio: buzzer.pin.gpio }] : [],
+    ),
   ];
 }
 
@@ -463,7 +465,8 @@ function partsListHtml(
   }
   for (const part of parts) {
     if (part.kind === "buzzer") {
-      items.push([1, words.listBuzzer(escaped(names.buzzer(part.buzzer)))]);
+      // Active with a supply, which has nothing to play it a note (ADR 0068).
+      items.push([1, words.listBuzzer(escaped(names.buzzer(part.buzzer)), !!circuit.supply)]);
     }
   }
   const slides = parts.filter((p) => p.kind === "slideSwitch").length;

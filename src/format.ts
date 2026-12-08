@@ -149,7 +149,10 @@ export interface ButtonPart {
   readonly board?: 2;
 }
 
-/** A passive buzzer, standing up. `buzzer` is the buzzer's id. */
+/**
+ * A buzzer, standing up: a passive one on a Pico, which a pin plays notes on, and an active one with
+ * a supply, which sounds its own note while it has current (ADR 0068). `buzzer` is the buzzer's id.
+ */
 export interface BuzzerPart {
   readonly kind: "buzzer";
   readonly buzzer: string;
@@ -481,6 +484,14 @@ export interface SupplyButton {
 }
 
 /**
+ * An active buzzer, which sounds its own note while it has current: it names no pin, and goes beside
+ * a flasher's light, beeping while that light is lit (ADR 0068).
+ */
+export interface SupplyBuzzer {
+  readonly id: string;
+  readonly name: Text;
+}
+/**
  * What every circuit has, on a Pico or with a supply in its place, written once (ADR 0036): what it
  * is, how it is credited, how to build it, and what its last step tells the reader.
  */
@@ -544,14 +555,15 @@ export interface Library {
 }
 
 /**
- * A circuit with no Pico, powered by a supply on one pair of rails (ADR 0032): plain lights and
- * buttons, and nothing to program.
+ * A circuit with no Pico, powered by a supply on one pair of rails (ADR 0032): plain lights, buttons
+ * and active buzzers, and nothing to program.
  */
 export interface SupplyCircuit extends CircuitBase {
   /** What powers it, in the Pico's place. */
   readonly setup: SupplySetup;
   readonly leds?: readonly SupplyLed[];
   readonly buttons?: readonly SupplyButton[];
+  readonly buzzers?: readonly SupplyBuzzer[];
 }
 
 /**

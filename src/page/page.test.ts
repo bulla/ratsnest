@@ -31,7 +31,7 @@ const words = (html: string) => html.replace(/<[^>]+>/g, "");
 const gpiosOf = (circuit: ShownCircuit): number[] => [
   ...circuit.leds.flatMap((led) => (led.pin ? [led.pin.gpio] : [])),
   ...circuit.buttons.flatMap((button) => (button.pin ? [button.pin.gpio] : [])),
-  ...circuit.buzzers.map((buzzer) => buzzer.pin.gpio),
+  ...circuit.buzzers.flatMap((buzzer) => (buzzer.pin ? [buzzer.pin.gpio] : [])),
 ];
 
 /** Every GPIO a layout wires a part to, a ceramic capacitor's pins among them (ADR 0051). */
@@ -1165,6 +1165,32 @@ describe("a page with a bar graph and a resistor array (ADR 0058, ADR 0059)", ()
     expect(inLanguage("fr")).toContain("Un bargraphe à LED de 2 segments rouges");
     expect(inLanguage("ru")).toContain("Светодиодная шкала на 2 красных сегмента");
     expect(inLanguage("ru")).toContain("Резисторная сборка из 2 резисторов по 330 Ом");
+    for (const language of ["fr", "ru"] as const) {
+      const html = wiringPage(circuit, layout, FILES, { language });
+      expect([...written(html)].filter((c) => !fileOf(c))).toEqual([]);
+    }
+  });
+});
+
+describe("a page with an active buzzer, on a supply (ADR 0068)", () => {
+  const { circuit, layout } = FIXTURES["two-lights-flashing-with-a-buzzer"];
+  const inLanguage = (language: "en" | "fr" | "ru") =>
+    words(steps(wiringPage(circuit, layout, FILES, { language })));
+
+  it("lists it as an active one, which beeps by itself, and a Pico's as a passive one", () => {
+    expect(inLanguage("en")).toContain(
+      "1Active buzzer, which beeps by itself on 3 V to 5 V, usually with a sticker on top, and with its + leg marked.",
+    );
+    expect(words(steps(page("buzzer-and-button")))).toContain(
+      "1Passive buzzer, with its + leg marked.",
+    );
+  });
+
+  it("says it in French and Russian, every character in Nunito's files", () => {
+    expect(inLanguage("fr")).toContain(
+      "Buzzer actif, qui sonne de lui-même sous 3 à 5 V, souvent avec un autocollant sur le dessus, et avec sa patte + marquée.",
+    );
+    expect(inLanguage("ru")).toContain("Buzzer: активного типа, звучит сам от 3 до 5 В");
     for (const language of ["fr", "ru"] as const) {
       const html = wiringPage(circuit, layout, FILES, { language });
       expect([...written(html)].filter((c) => !fileOf(c))).toEqual([]);

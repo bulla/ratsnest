@@ -35,7 +35,9 @@ LED bar graph and the resistor array, five segments each lit from a pin of its o
 (ADR 0063), and the light-dependent resistor and the phototransistor, each read on GP27, M25
 (ADR 0064, ADR 0065). M13 to M25 are released together in 0.2.1. The SR latch, two transistors
 holding one light or the other, the owner's first circuit from a video, is M26 (ADR 0066), with
-each part's label past the end nearer to it on a board with a supply (ADR 0067), not released yet.
+each part's label past the end nearer to it on a board with a supply (ADR 0067), and the flasher with
+a buzzer, an active buzzer beside a flasher's light, the second from that video, M27 (ADR 0068),
+neither released yet.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
@@ -128,7 +130,8 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   followed, at the owner's asking, M22 (ADR 0058, ADR 0059), and the character LCD on I2C, with a
   circuit's libraries, M23 (ADR 0060 to ADR 0062), and the DHT20 temperature sensor, M24 (ADR 0063),
   and the light-dependent resistor and the phototransistor, M25 (ADR 0064, ADR 0065).
-  The SR latch, M26, brought no part, but a transistor's second use on a supply (ADR 0066).
+  The SR latch, M26, brought no part, but a transistor's second use on a supply (ADR 0066), and the
+  flasher with a buzzer, M27, the active buzzer on a supply, beside a flasher's light (ADR 0068).
   The next comes from Later when a circuit needs it, and brings, as each of those did, its part's
   drawing, its kind in the format and the field checks, one rule in the wiring check, the step's
   sentence and the parts list's line in English, French and Russian, an example and a test circuit,
@@ -149,7 +152,11 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
   engine's test circuit in three languages is refused for the same reason, on purpose (ADR 0011).
 
 - **The rest of the owner's video, "fun with transistors"**, one circuit at a time, as the SR latch
-  was (ADR 0066): each that needs a new part or a new use brings its record first.
+  and the flasher with a buzzer were (ADR 0066, ADR 0068): each that needs a new part or a new use
+  brings its record first. Next is the latch joined to the flasher through a diode, which the video
+  builds on a full-size breadboard: the board first, then a Schottky diode by which the latch stops
+  the flasher, since in the simulation a 1N4148 dropped too much to hold the flasher's transistor
+  off.
 
 ## Later
 
@@ -212,3 +219,4 @@ file's Log.
 | M24       | The DHT20 temperature and humidity sensor, in the board, read over I2C                      | 0063                                    |
 | M25       | The light-dependent resistor and the phototransistor, each read on an analogue pin          | 0064, 0065                              |
 | M26       | The SR latch: two transistors hold one light or the other, set and reset by two buttons     | 0066, 0067                              |
+| M27       | The flasher with a buzzer: an active buzzer beeps beside one of a flasher's two lights      | 0068                                    |

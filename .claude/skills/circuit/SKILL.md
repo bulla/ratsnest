@@ -102,8 +102,8 @@ A circuit with a supply:
 
 - **declares `setup: { kind: "supply", volts, rails }`**, `rails` being `"top"` or `"bottom"`, and
   still ends `satisfies Circuit`;
-- **has plain lights and buttons, and they name no `pin`**: no buzzer, RGB LED or ring, which need a
-  Pico to drive them;
+- **has plain lights and buttons, and they name no `pin`**: no RGB LED or ring, which need a Pico
+  to drive them. Its buzzers, if any, are active ones, and name no `pin` either (ADR 0068);
 - **has no `script`**, and its `test`, which every circuit has, says what to do once the supply is
   connected, and what a working circuit then does;
 - **names no hole for the supply**: the engine puts its red lead in column 1 of the + rail and its
@@ -112,10 +112,10 @@ A circuit with a supply:
   way, with no short when every button is held, red wires on +, black on − and yellow for the rest.
   On the 3 V supply, a blue, white, green, aqua, pink or purple light is refused: take 4.5 V.
 - **may have electrolytic capacitors, each keeping a light lit, two NPN transistors that flash
-  two lights or latch one of them, diodes on lights' ways, and slide switches lighting one light or
-  another** (below).
+  two lights or latch one of them, an active buzzer beside a flasher's light, diodes on lights' ways,
+  and slide switches lighting one light or another** (below).
 
-## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066)
+## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066, ADR 0068)
 
 ratsnest knows a new part only in the use its example teaches, and refuses it anywhere else
 (ADR 0038). A part goes in its step as a resistor does, its legs named by what they are, with no
@@ -166,6 +166,20 @@ circuit's own words, as a resistor's is not: point at it by the step that places
   under the emitters, as some tutorials have them: there a green light and a red one do not latch
   alike. Keep the base resistors large, 47 kΩ in `sr-latch.ts`, so that the dark light, which
   carries the other base's current, stays dark, and say in the `test` that it may glimmer.
+- **An active buzzer on a supply beeps beside a flasher's light** (ADR 0068), and that is its only
+  use there. List it in `buzzers` with an `id` and a `name` and no `pin`, and place it as on a Pico:
+
+  ```ts
+  { kind: "buzzer", buzzer: "buzzer", plus: "f2", minus: "f5" },
+  ```
+
+  Its + leg goes on +, and its other leg on one flasher transistor's collector, beside that
+  transistor's light. That transistor's base resistor is 10 kΩ, so that it carries the buzzer too,
+  and one more resistor, of 1 kΩ to 4.7 kΩ, goes from + to the same collector: it charges the
+  capacitor that collector feeds while the buzzer is silent, or the beat skips. Its body is wide and
+  stands over the channel, so give it the board's end, as `flasher-with-a-buzzer.ts` does, and reach
+  its other leg from the row below with a yellow wire. Say in the `test` that one that only clicks is
+  a passive one.
 - **A diode**, on a supply, keeps a light's current one way (ADR 0049):
 
   ```ts

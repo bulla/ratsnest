@@ -259,7 +259,7 @@ export type Part =
       /** `2` when it is on the second board (ADR 0028), whose holes its legs are then in. */
       readonly board?: 2;
     }
-  /** A passive buzzer, standing up, its legs three holes apart. */
+  /** A buzzer, standing up, its legs three holes apart: passive on a Pico, active with a supply. */
   | { readonly kind: "buzzer"; readonly buzzer: string; readonly plus: Hole; readonly minus: Hole }
   /**
    * A 10 mm addressable RGB LED, standing up (scratchpi's ADR 0222), its four legs side by side in one row

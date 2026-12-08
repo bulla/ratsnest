@@ -272,12 +272,16 @@ const PART_FIELDS: Readonly<Record<string, readonly string[]>> = {
   phototransistor: ["kind", "collector", "emitter"],
 };
 
-/** The parts a circuit with a supply may hold: no buzzer, RGB LED or ring, which need a Pico. */
+/**
+ * The parts a circuit with a supply may hold: no RGB LED or ring, which need a Pico to drive them. Its
+ * buzzer is an active one, which needs nothing to play it (ADR 0068).
+ */
 const SUPPLY_PARTS = [
   "wire",
   "resistor",
   "led",
   "button",
+  "buzzer",
   "electrolytic",
   "transistor",
   "diode",
@@ -539,7 +543,6 @@ export function shapeProblems(data: unknown): FieldProblem[] {
   const setup = new Fields(data.setup as Record_, "setup", problems);
   if (supplied) {
     const needsPico: Readonly<Record<string, string>> = {
-      buzzers: "a buzzer needs a Pico to drive it",
       script: "it has no Pico to run a script, and its `test` says what to do instead",
       libraries: "it has no script to need a library",
     };
@@ -557,6 +560,7 @@ export function shapeProblems(data: unknown): FieldProblem[] {
         "credit",
         "leds",
         "buttons",
+        "buzzers",
         "steps",
         "test",
       ].concat(Object.keys(needsPico)),
@@ -602,15 +606,23 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     else seen.set(id, path);
     into.add(id);
   };
-  /** A light's or a button's pin, which a circuit with a supply has none of (ADR 0032). */
-  const pinless = (fields: Fields, item: Record_, what: string) => {
+  /**
+   * A light's, a button's or a buzzer's pin, which a circuit with a supply has none of (ADR 0032,
+   * ADR 0068).
+   */
+  const pinless = (
+    fields: Fields,
+    item: Record_,
+    what: string,
+    keys = ["id", "name", "colour"],
+  ) => {
     if (Object.hasOwn(item, "pin")) {
       fields.problem(
         "pin",
         `is a pin, which ${what} in a circuit with a supply has none of: the supply powers it, so leave it out (ADR 0032)`,
       );
     }
-    fields.only(["id", "name", "colour", "pin"], what);
+    fields.only([...keys, "pin"], what);
   };
 
   circuit.list("leds", true, (fields, index) => {
@@ -647,15 +659,18 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     fields.oneOf("colour", BUTTON_COLOURS);
     if (!supplied) pinField(fields, "gpio", path, problems);
   });
-  if (!supplied) {
-    circuit.list("buzzers", true, (fields, index) => {
-      const path = pathOf("buzzers", index);
+  circuit.list("buzzers", true, (fields, index) => {
+    const path = pathOf("buzzers", index);
+    if (supplied) {
+      // An active buzzer, which the supply powers through a flasher's transistor (ADR 0068).
+      pinless(fields, (data.buzzers as Record_[])[index] as Record_, "a buzzer", ["id", "name"]);
+    } else {
       fields.only(["id", "name", "pin"], "a buzzer");
-      declare(fields, path, ids.buzzers);
-      fields.text("name");
-      pinField(fields, "gpio", path, problems);
-    });
-  }
+    }
+    declare(fields, path, ids.buzzers);
+    fields.text("name");
+    if (!supplied) pinField(fields, "gpio", path, problems);
+  });
 
   circuit.list("steps", false, (fields, index) => {
     fields.only(["title", "note", "parts"], "a step");
@@ -815,7 +830,7 @@ export function textsOf(circuit: Circuit): [string, Text][] {
     ...(circuit.credit ? [["credit", circuit.credit] as [string, Text]] : []),
     ...names("leds", circuit.leds),
     ...names("buttons", circuit.buttons),
-    ...(isSupplied(circuit) ? [] : names("buzzers", circuit.buzzers)),
+    ...names("buzzers", circuit.buzzers),
     ...circuit.steps.flatMap((step, index): [string, Text][] => [
       [pathOf(pathOf("steps", index), "title"), step.title],
       ...(step.note ? [[pathOf(pathOf("steps", index), "note"), step.note] as [string, Text]] : []),

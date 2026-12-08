@@ -121,10 +121,11 @@ export interface Button {
   readonly colour: ButtonColour;
 }
 
+/** A buzzer: a passive one on a pin, on a Pico, or an active one with no pin, on a supply (ADR 0068). */
 export interface Buzzer {
   readonly id: string;
   readonly name: string;
-  readonly pin: GpioPin;
+  readonly pin?: GpioPin;
 }
 
 /**

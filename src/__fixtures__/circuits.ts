@@ -23,8 +23,10 @@ export const SUPPLY_CREDIT = SKILL_SUPPLY_CREDIT.en;
  * (ADR 0053), the seventeenth a DIP switch whose switches go from ground to pins the Pico pulls
  * up (ADR 0054), the eighteenth a motion sensor beside the board, on jumpers, that lights a
  * light (ADR 0055, ADR 0056), and the nineteenth an LED bar graph whose segments each go to a pin of
- * their own and to ground through a resistor array (ADR 0058, ADR 0059). The last has two lights
- * that two transistors, crosswise, keep one or the other lit, each set by a button (ADR 0066).
+ * their own and to ground through a resistor array (ADR 0058, ADR 0059). Then two lights that two
+ * transistors, crosswise, keep one or the other lit, each set by a button (ADR 0066), and last, two
+ * lights that two transistors flash, with an active buzzer beside one, which beeps as it lights
+ * (ADR 0068).
  */
 export const FIXTURE_IDS = [
   "two-lights",
@@ -51,6 +53,7 @@ export const FIXTURE_IDS = [
   "light-dependent-resistor-read",
   "phototransistor-read",
   "two-lights-latched",
+  "two-lights-flashing-with-a-buzzer",
 ] as const;
 
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -878,6 +881,86 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         },
       ],
       test: "Press BTN1 and let it go: the blue LED lights and stays lit, until BTN2 lights the yellow one instead.",
+    },
+  },
+  "two-lights-flashing-with-a-buzzer": {
+    circuit: {
+      name: "Two lights flashing, with a buzzer",
+      description:
+        "A green light and a blue one, which two 2N3904s, crosswise, flash in turn, and an active buzzer beside the green one, which beeps each time it lights, on three AA batteries.",
+      credit: SUPPLY_CREDIT,
+      supply: { volts: 4.5, rails: "bottom" },
+      leds: [
+        { id: "green", name: "green LED", colour: "green" },
+        { id: "blue", name: "blue LED", colour: "blue" },
+      ],
+      buttons: [],
+      buzzers: [{ id: "buzzer", name: "buzzer" }],
+    },
+    layout: {
+      steps: [
+        {
+          title: "The left transistor and its base resistor",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f10", base: "f11", collector: "f12" },
+            { kind: "wire", from: "j10", to: "bottom-10", role: "ground" },
+            { kind: "resistor", ohms: 10000, from: "j11", to: "bottom+11" },
+          ],
+        },
+        {
+          title: "The buzzer",
+          parts: [
+            { kind: "buzzer", buzzer: "buzzer", plus: "f2", minus: "f5" },
+            { kind: "wire", from: "j2", to: "bottom+2", role: "power" },
+            { kind: "wire", from: "g5", to: "g12", role: "signal" },
+          ],
+        },
+        {
+          title: "The green LED",
+          parts: [
+            { kind: "led", led: "green", anode: "f7", cathode: "f8" },
+            { kind: "wire", from: "j7", to: "bottom+7", role: "power" },
+            { kind: "resistor", ohms: 220, from: "h8", to: "h5" },
+          ],
+        },
+        {
+          title: "The buzzer's pull-up",
+          parts: [{ kind: "resistor", ohms: 1000, from: "j5", to: "bottom+5" }],
+        },
+        {
+          title: "The right transistor and its base resistor",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f21", base: "f22", collector: "f23" },
+            { kind: "wire", from: "j21", to: "bottom-21", role: "ground" },
+            { kind: "resistor", ohms: 47000, from: "j22", to: "bottom+22" },
+          ],
+        },
+        {
+          title: "The blue LED",
+          parts: [
+            { kind: "led", led: "blue", anode: "f28", cathode: "f27" },
+            { kind: "wire", from: "j28", to: "bottom+28", role: "power" },
+            { kind: "resistor", ohms: 220, from: "h23", to: "h27" },
+          ],
+        },
+        {
+          title: "A capacitor from the left collector to the right base",
+          parts: [
+            { kind: "electrolytic", microfarads: 10, plus: "f17", minus: "f18" },
+            { kind: "wire", from: "i17", to: "i12", role: "signal" },
+            { kind: "wire", from: "h18", to: "h22", role: "signal" },
+          ],
+        },
+        {
+          title: "A capacitor from the right collector to the left base",
+          parts: [
+            { kind: "electrolytic", microfarads: 220, plus: "f15", minus: "f14" },
+            { kind: "wire", from: "g23", to: "g15", role: "signal" },
+            { kind: "wire", from: "h14", to: "h11", role: "signal" },
+          ],
+        },
+      ],
+      test: "The green LED and the blue one flash in turn, and the buzzer beeps each time the green one lights.",
     },
   },
   "lights-kept-apart-by-diodes": {

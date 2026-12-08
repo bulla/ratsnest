@@ -224,7 +224,11 @@ export interface PageWords {
   readonly listResistor: (ohms: string, count: number, bands: string, five: string) => string;
   /** A button, and the colour of the cap to fit on it (scratchpi's ADR 0174). */
   readonly listButton: (name: string, cap: ButtonColour) => string;
-  readonly listBuzzer: (name: string) => string;
+  /**
+   * A buzzer: a passive one on a Pico, which a pin plays notes on, or an active one with a supply,
+   * which sounds by itself (ADR 0068).
+   */
+  readonly listBuzzer: (name: string, active: boolean) => string;
   /** Electrolytic capacitors of one value, written already, and how many (ADR 0043). */
   readonly listElectrolytic: (microfarads: string, count: number) => string;
   /** Transistors of one model, and how many (ADR 0044). */
@@ -549,7 +553,10 @@ export const ENGLISH_PAGE: PageWords = {
     `<span class="aside">On a blue 5-band one: ${five}.</span>`,
   listButton: (name, cap) =>
     `${capitalised(name)}: a 6 mm tactile switch with four legs, and a ${ENGLISH_CAPS[cap]} cap.`,
-  listBuzzer: (name) => `Passive ${name}, with its + leg marked.`,
+  listBuzzer: (name, active) =>
+    active
+      ? `Active ${name}, which beeps by itself on 3 V to 5 V, usually with a sticker on top, and with its + leg marked.`
+      : `Passive ${name}, with its + leg marked.`,
   listElectrolytic: (microfarads, count) =>
     `${microfarads} electrolytic ${plural("en", count, { one: "capacitor", other: "capacitors" })}, rated 16 V or more.`,
   listTransistor: (model, type, count) =>
@@ -897,7 +904,10 @@ export const FRENCH_PAGE: PageWords = {
     `<span class="aside">Sur une résistance bleue à 5 anneaux${NNBSP}: ${five}.</span>`,
   listButton: (name, cap) =>
     `${capitalised(name)}${NNBSP}: un interrupteur tactile de 6 mm à quatre pattes, avec un capuchon ${FRENCH_CAPS[cap]}.`,
-  listBuzzer: (name) => `${capitalised(name)} passif, avec sa patte + marquée.`,
+  listBuzzer: (name, active) =>
+    active
+      ? `${capitalised(name)} actif, qui sonne de lui-même sous 3 à 5 V, souvent avec un autocollant sur le dessus, et avec sa patte + marquée.`
+      : `${capitalised(name)} passif, avec sa patte + marquée.`,
   listElectrolytic: (microfarads, count) =>
     `${plural("fr", count, { one: "Condensateur électrolytique", many: "Condensateurs électrolytiques", other: "Condensateurs électrolytiques" })} de ${microfarads}, de 16 V ou plus.`,
   listTransistor: (model, type, count) =>
@@ -1250,7 +1260,10 @@ export const RUSSIAN_PAGE: PageWords = {
     `Резистор ${ohms} ${bands}<span class="aside">На синем, с 5 полосами: ${five}.</span>`,
   listButton: (name, cap) =>
     `${capitalised(name)}: тактовая кнопка 6 мм с четырьмя ножками и ${RUSSIAN_CAPS[cap].alone} колпачок.`,
-  listBuzzer: (name) => `${capitalised(name)}: пассивного типа, ножка + отмечена.`,
+  listBuzzer: (name, active) =>
+    active
+      ? `${capitalised(name)}: активного типа, звучит сам от 3 до 5 В, обычно с наклейкой сверху, ножка + отмечена.`
+      : `${capitalised(name)}: пассивного типа, ножка + отмечена.`,
   listElectrolytic: (microfarads) =>
     `Электролитический конденсатор ${microfarads}, на 16 В или больше.`,
   listTransistor: (model, type) => `Транзистор ${type} ${model} в корпусе TO-92.`,
