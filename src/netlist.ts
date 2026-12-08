@@ -70,11 +70,14 @@ export const FADE_SECONDS = 0.2;
  */
 export const BASE_OHMS_RANGE = [1000, 10000] as const;
 /**
- * What a flasher's base resistor can be, from + (ADR 0046): it sets, with its capacitor, how long
- * its transistor stays off, and feeds the base enough to light its light the rest of the time. At
- * 3 V, 47 kΩ lets 49 µA in, which a 2N3904 turns into a light's few milliamperes.
+ * What a transistor's base resistor can be on a supply, a flasher's or a latch's. A flasher's, from +
+ * (ADR 0046), sets with its capacitor how long its transistor stays off, and feeds the base enough to
+ * light its light the rest of the time: at 3 V, 47 kΩ lets 49 µA in, which a 2N3904 turns into a
+ * light's few milliamperes. A latch's, from the other collector or from + through a button
+ * (ADR 0066), is ten times a light's resistor at the least, so that the dark light, which carries
+ * the other base's current, stays dark.
  */
-export const FLASHER_BASE_OHMS_RANGE = [10000, 100000] as const;
+export const SUPPLY_BASE_OHMS_RANGE = [10000, 100000] as const;
 /**
  * How long each half of a flasher's beat can last, in seconds: about 0.69 times its base resistor
  * times its capacitor (ADR 0046). Shorter, and the lights blur into one; longer, and they seem to
@@ -1718,19 +1721,26 @@ function supplyWiringProblems(
       `${describe(light, circuit)} has ${count === 1 ? "a diode" : `${count} diodes`} on its way, each taking about ${DIODE_VOLTS} V, which leaves too little of the ${supply.volts} V supply to light it: ${enough ? `take \`volts: ${enough}\`` : "take fewer diodes"}`,
     );
   }
-  // Two NPN transistors, crosswise, make a flasher (ADR 0046): each one's emitter on −, its light on
-  // its collector, its base fed from + through a resistor, and a capacitor from the other one's
-  // collector to its base, which holds it off for a while each time the other turns on.
+  // Two NPN transistors, crosswise, make a flasher (ADR 0046) or a latch (ADR 0066): each one's
+  // emitter on −, its light on its collector, and its base reached from the other one's collector.
+  // A flasher's through a capacitor, which holds it off for a while each time the other turns on,
+  // its base fed from + through a resistor; a latch's through a resistor, which holds it on while
+  // the other is off, its base fed from + through a resistor and a button, which sets it.
   const capacitors = parts.filter(
     (part): part is Extract<Part, { kind: "electrolytic" }> => part.kind === "electrolytic",
   );
   const coupling = new Set<Part>();
+  /** The buttons that set a latch's half, which switch no light by being held (ADR 0066). */
+  const latching = new Set<Part>();
   const netOf = (hole: Hole) => open.find(stripOf(hole));
+  const range = SUPPLY_BASE_OHMS_RANGE.map(formatOhms).join(" to ");
+  const inRange = (resistor: ResistorPart) =>
+    resistor.ohms >= SUPPLY_BASE_OHMS_RANGE[0] && resistor.ohms <= SUPPLY_BASE_OHMS_RANGE[1];
   for (const transistor of transistors) {
     const name = describe(transistor, circuit);
     if (TRANSISTORS[transistor.model].type !== "NPN") {
       problems.push(
-        `${name} has no use ratsnest knows on a supply: two NPN transistors make a flasher (ADR 0046)`,
+        `${name} has no use ratsnest knows on a supply: two NPN transistors make a flasher or a latch (ADR 0046, ADR 0066)`,
       );
       continue;
     }
@@ -1743,22 +1753,7 @@ function supplyWiringProblems(
       problems.push(`${name} has its emitter off −`);
     }
     const base = netOf(transistor.base);
-    const range = FLASHER_BASE_OHMS_RANGE.map(formatOhms).join(" to ");
-    const feeds = between(open, plusOf(open), base);
-    let fed: Extract<Part, { kind: "resistor" }> | undefined;
-    if (base === plusOf(open)) {
-      problems.push(`${name} has its base straight on +: a resistor of ${range} goes between them`);
-    } else if (feeds.length !== 1) {
-      problems.push(`${name} has its base off +: one resistor of ${range} goes between them`);
-    } else {
-      fed = feeds[0] as Extract<Part, { kind: "resistor" }>;
-      accounted.add(fed);
-      if (fed.ohms < FLASHER_BASE_OHMS_RANGE[0] || fed.ohms > FLASHER_BASE_OHMS_RANGE[1]) {
-        problems.push(`${name}'s base resistor is ${formatOhms(fed.ohms)}, outside ${range}`);
-        fed = undefined;
-      }
-    }
-    // The other transistors' collectors, one of which its capacitor comes from.
+    // The other transistors' collectors, one of which its capacitor, or its resistor, comes from.
     const others = transistors
       .filter((other) => other !== transistor)
       .map((other) => netOf(other.collector));
@@ -1766,9 +1761,73 @@ function supplyWiringProblems(
       const ends = [netOf(capacitor.plus), netOf(capacitor.minus)];
       return ends.includes(base) && others.some((collector) => ends.includes(collector));
     });
+    const latched = others.flatMap((collector) => between(open, collector, base));
+    if (crosswise.length === 0 && latched.length > 0) {
+      // Half of a latch (ADR 0066): one resistor from the other collector, and one from + through a
+      // button, on a way from + that the button alone opens.
+      if (base === plusOf(open)) {
+        problems.push(
+          `${name} has its base straight on +: a latch's base goes to + through a resistor of ${range} and a button`,
+        );
+        continue;
+      }
+      if (latched.length !== 1) {
+        problems.push(
+          `${name} has more than one resistor from the other transistor's collector to its base: a latch's half has one`,
+        );
+      } else {
+        const resistor = latched[0] as ResistorPart;
+        accounted.add(resistor);
+        if (!inRange(resistor)) {
+          problems.push(
+            `${name}'s resistor from the other transistor's collector is ${formatOhms(resistor.ohms)}, outside ${range}`,
+          );
+        }
+      }
+      if (between(open, plusOf(open), base).length > 0) {
+        problems.push(
+          `${name} has its base fed from + with no button on its way: a latch's half is set by a button from +, through a resistor of ${range}, to its base`,
+        );
+        continue;
+      }
+      const all = held();
+      const [resistor, ...more] = between(all, plusOf(all), base);
+      if (!resistor || more.length > 0) {
+        problems.push(
+          `${name} has no button to set it: a latch's half is set by a button from +, through one resistor of ${range}, to its base`,
+        );
+        continue;
+      }
+      accounted.add(resistor);
+      if (!inRange(resistor)) {
+        problems.push(
+          `${name}'s resistor from its button is ${formatOhms(resistor.ohms)}, outside ${range}`,
+        );
+      }
+      // Its buttons: those that, let go alone, take + off that resistor.
+      for (const button of buttons) {
+        const without = held(new Set([button]));
+        if (between(without, plusOf(without), base).length === 0) latching.add(button);
+      }
+      continue;
+    }
+    let fed: ResistorPart | undefined;
+    const feeds = between(open, plusOf(open), base);
+    if (base === plusOf(open)) {
+      problems.push(`${name} has its base straight on +: a resistor of ${range} goes between them`);
+    } else if (feeds.length !== 1) {
+      problems.push(`${name} has its base off +: one resistor of ${range} goes between them`);
+    } else {
+      fed = feeds[0] as ResistorPart;
+      accounted.add(fed);
+      if (!inRange(fed)) {
+        problems.push(`${name}'s base resistor is ${formatOhms(fed.ohms)}, outside ${range}`);
+        fed = undefined;
+      }
+    }
     if (crosswise.length !== 1) {
       problems.push(
-        `${name} needs one capacitor from the other transistor's collector to its base: two transistors, each with one, make a flasher`,
+        `${name} needs one capacitor from the other transistor's collector to its base, for a flasher, or one resistor, for a latch: two transistors, each with one, make either`,
       );
       continue;
     }
@@ -1795,7 +1854,7 @@ function supplyWiringProblems(
   for (const resistor of resistors) {
     if (!accounted.has(resistor)) {
       problems.push(
-        `${describe(resistor, circuit)} is not a light's resistor, or a flasher's base resistor`,
+        `${describe(resistor, circuit)} is not a light's resistor, or a flasher's or a latch's base resistor`,
       );
     }
   }
@@ -1850,6 +1909,8 @@ function supplyWiringProblems(
   // at some way the switches can be set.
   if (problems.length === 0) {
     for (const button of buttons) {
+      // A latch's set and reset buttons start what its transistors then hold (ADR 0066).
+      if (latching.has(button)) continue;
       const switches = settings.some((setting) => {
         const all = held(new Set(), setting);
         const without = held(new Set([button]), setting);

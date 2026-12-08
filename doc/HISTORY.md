@@ -500,6 +500,28 @@ the Pico as a voltage on GP27, the worksheet's own pin number, through a resisto
 - [x] `examples/light-sensor.ts` and `examples/phototransistor-sensor.ts`, in English and French, and
       a test circuit for each, with a variant for every rule they are refused by
 
+### M26: the SR latch
+
+M26 is done: the owner's first circuit from a video, "fun with transistors", two 2N3904s crosswise
+on three AA batteries, SET lighting a green light and RESET a red one, each staying lit once its
+button is let go (ADR 0066). It needed no new part, but a transistor's second use on a supply, and a
+button that switches no light by being held.
+
+- [x] The design, by two questions to the owner: 4.5 V, and the lights on the collectors with two
+      values of resistor, rather than the video's six of one, which do not latch a green light and a
+      red one alike (ADR 0066)
+- [x] A transistor on a supply held to a latch's rules when a resistor joins its base to another
+      collector, and to a flasher's when a capacitor does: its emitter on −, its light on its
+      collector, its base fed from the other collector through 10 kΩ to 100 kΩ, and from + through a
+      button and 10 kΩ to 100 kΩ
+- [x] A latch's set and reset buttons left out of the check that every button switches a light
+- [x] `examples/sr-latch.ts`, in English and French, its layout found by a search over the places
+      the parts could go, scored by `ratsnest check`, and a test circuit with a variant for every
+      rule it is refused by
+- [x] The `circuit` skill's knowledge of the latch
+- [x] At the owner's asking, each side's labels on its own side: on a board with a supply, a part's
+      label past the end nearer to it, packed back from the supply's cell and leads (ADR 0067)
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -912,3 +934,19 @@ the Pico as a voltage on GP27, the worksheet's own pin number, through a resisto
   its own resistor as no one's; a resistor from either of a sensor's legs to ground is now the
   sensor's. Its case was drawn see-through at first, and the holes behind it read as part of it, so
   it is opaque, its leads inside drawn faint.
+- 2026-12-07: M26, the SR latch, from a video the owner brought, with a photograph of its board. The
+  video's latch puts each light under its transistor's emitter and every resistor at 1 kΩ, and works
+  with its two blue lights; with the red and green ones the owner asked for, the green light's larger
+  drop turns the red transistor on too, so it could only hold red. The owner chose the lights on the
+  collectors, 1 kΩ, and four 47 kΩ base resistors. The wiring check tells a latch's half from a
+  flasher's by what joins its base to the other collector. The first layout crowded a value tag at
+  0° and two at 90°; a search over a thousand layouts, each checked, found two dozen clear at every
+  turn, all with the transistors in columns 7 and 21.
+  The owner then asked for SET's and the green light's labels on one side and RESET's and the red
+  light's on the other. A circuit cannot say where its labels go, so the engine does it for every
+  circuit with a supply: a label goes past the end nearer its part, as a second board's already did,
+  since the reason the first board kept the far end was the Pico's cable (ADR 0067). The first try
+  put SET's label on the cell at 270°; kept off it, its leader crossed the cell's leads, as BTN1's did
+  on the battery and button; packed back before the cell, none does. The test that keeps labels off
+  the cell first read only each label's anchor, and passed without the fix; it measures their words
+  now.

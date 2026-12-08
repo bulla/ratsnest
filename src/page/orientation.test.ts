@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 import { FIXTURE_IDS, FIXTURES, type FixtureId } from "../__fixtures__/circuits";
 import { TRILINGUAL } from "../__fixtures__/trilingual";
+import { CALLOUT_DETAIL, CALLOUT_TITLE } from "../drawing/breadboard-svg";
+import { widthOf } from "../fonts";
 import { ORIENTATIONS, type Orientation } from "../orientation";
 import { shownIn } from "../shown";
 import { PAGE_FILES } from "./files";
@@ -142,6 +144,69 @@ describe("the labels (ADR 0024)", () => {
       }[orientation];
       for (const title of led) expect(past.near(title), `${orientation}°`).toBe(true);
       for (const title of buttons) expect(past.far(title), `${orientation}°`).toBe(true);
+    }
+  });
+
+  it("stand past the nearer end of a board with a supply, by each part's middle column (ADR 0067)", () => {
+    // BTN1 and the blue LED are in columns 3 to 11, BTN2 and the yellow LED in 24 to 29.
+    for (const orientation of ORIENTATIONS) {
+      const { board, titles } = layoutOf(orientation, "two-lights-latched");
+      const past = {
+        0: { near: (t: Placed) => t.x < board.x.min, far: (t: Placed) => t.x > board.x.max },
+        90: { near: (t: Placed) => t.y < board.y.min, far: (t: Placed) => t.y > board.y.max },
+        180: { near: (t: Placed) => t.x > board.x.max, far: (t: Placed) => t.x < board.x.min },
+        270: { near: (t: Placed) => t.y > board.y.max, far: (t: Placed) => t.y < board.y.min },
+      }[orientation];
+      const words = (test: (t: Placed) => boolean) =>
+        titles
+          .filter(test)
+          .map((title) => title.word)
+          .sort();
+      expect(words(past.near), `${orientation}°`).toEqual(["BTN1", "blue LED"]);
+      expect(words(past.far), `${orientation}°`).toEqual(["BTN2", "yellow LED"]);
+    }
+  });
+
+  it("keep off the supply beside the near end, at every orientation (ADR 0067)", () => {
+    const supplied = FIXTURE_IDS.filter((id) => FIXTURES[id].circuit.supply);
+    expect(supplied.length).toBeGreaterThan(3);
+    for (const id of supplied) {
+      for (const orientation of ORIENTATIONS) {
+        const { svg } = drawingOf(page(id, orientation));
+        const supply = svg.querySelector('[data-kind="supply"]');
+        const cell = supply?.querySelector("rect");
+        if (!supply || !cell) throw new Error(`${id} draws no supply`);
+        // The cell's corners, in the picture.
+        const at = (dx: number, dy: number) => {
+          const corner = cell.cloneNode() as Element;
+          corner.setAttribute("x", String(Number(cell.getAttribute("x")) + dx));
+          corner.setAttribute("y", String(Number(cell.getAttribute("y")) + dy));
+          cell.parentElement?.appendChild(corner);
+          const point = placed(corner);
+          corner.remove();
+          return point;
+        };
+        const w = Number(cell.getAttribute("width"));
+        const h = Number(cell.getAttribute("height"));
+        const corners = [at(0, 0), at(w, h)];
+        const xs = corners.map((c) => c.x);
+        const ys = corners.map((c) => c.y);
+        for (const words of svg.querySelectorAll(".callout-title, .callout-detail")) {
+          // The box its words take: as wide as Nunito draws them, from their anchor, and a line tall.
+          const { x, y } = placed(words);
+          const text = words.textContent ?? "";
+          const style = words.classList.contains("callout-title") ? CALLOUT_TITLE : CALLOUT_DETAIL;
+          const width = widthOf(text, style.size, style.weight);
+          const anchor = words.getAttribute("text-anchor") ?? "start";
+          const left = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
+          const apart =
+            left + width < Math.min(...xs) ||
+            left > Math.max(...xs) ||
+            y < Math.min(...ys) ||
+            y - style.size > Math.max(...ys);
+          expect(apart, `${id} at ${orientation}°: ${text}`).toBe(true);
+        }
+      }
     }
   });
 

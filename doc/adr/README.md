@@ -136,3 +136,5 @@ Each new record adds a row here.
 | [0063](0063-let-the-pico-read-a-dht20-temperature-and-humidity-sensor-over-i2c-powered-from-3v3.md)              | Let the Pico read a DHT20 temperature and humidity sensor over I2C, powered from 3V3               |
 | [0064](0064-let-the-pico-read-the-light-through-a-light-dependent-resistor-on-an-analogue-pin.md)                | Let the Pico read the light through a light-dependent resistor, on an analogue pin                 |
 | [0065](0065-let-the-pico-read-the-light-through-a-phototransistor-its-collector-on-3v3.md)                       | Let the Pico read the light through a phototransistor, its collector on 3V3                        |
+| [0066](0066-let-two-npn-transistors-hold-one-light-or-the-other-as-a-latch-on-a-supply.md)                       | Let two NPN transistors hold one light or the other, as a latch, on a supply                       |
+| [0067](0067-put-a-label-past-the-end-nearer-its-part-on-a-board-with-a-supply.md)                                | Put a label past the end nearer its part, on a board with a supply                                 |

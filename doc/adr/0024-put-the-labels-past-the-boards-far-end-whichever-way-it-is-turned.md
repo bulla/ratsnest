@@ -1,6 +1,6 @@
 # ADR 0024: Put the labels past the board's far end, whichever way it is turned
 
-**Status:** Accepted · 2026-11-21 · Amended by ADR-0027 (a part on the second board takes the end nearer to it)
+**Status:** Accepted · 2026-11-21 · Amended by ADR-0027 (a part on the second board takes the end nearer to it) · Amended by ADR-0067 (on a board with a supply, every part takes the end nearer to it)
 
 ## Context
 

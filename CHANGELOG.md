@@ -10,6 +10,23 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
+### Added
+
+- Two NPN transistors on a supply may now latch one light or the other, an SR latch: each one's
+  emitter on −, its light on its collector from + through 220 Ω to 1 kΩ, its base fed from the other
+  collector through 10 kΩ to 100 kΩ, and from + through a button and 10 kΩ to 100 kΩ. `rnest check`
+  tells a latch's half from a flasher's by the part from the other collector to its base, a resistor
+  or a capacitor, and holds each to its own rules; a latch's set and reset buttons need not switch a
+  light by being held. The `circuit` skill knows the latch, and `examples/sr-latch.ts` is one, on
+  three AA batteries, SET lighting a green LED and RESET a red one.
+
+### Changed
+
+- On a board with a supply, a part's label goes past whichever end of the board is nearer to it, by
+  its middle column, as a second board's part's does, rather than always past the far end. The labels
+  past the near end keep off the supply's cell and leads. Every drawing of a circuit with a supply
+  whose parts are on the board's left-hand half changes.
+
 ## [0.2.1] - 2026-12-06
 
 ### Added

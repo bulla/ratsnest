@@ -819,7 +819,7 @@ describe("a circuit with a supply (ADR 0033)", () => {
 
   it("finds a resistor that is no light's", () => {
     expect(problems(add({ kind: "resistor", ohms: 330, from: "g25", to: "g28" }))).toContain(
-      "the 330 Ω resistor from g25 to g28 is not a light's resistor, or a flasher's base resistor",
+      "the 330 Ω resistor from g25 to g28 is not a light's resistor, or a flasher's or a latch's base resistor",
     );
   });
 });
@@ -1113,7 +1113,7 @@ describe("two transistors flashing two lights, on a supply (ADR 0046)", () => {
       ),
     );
     expect(lone).toContain(
-      `${RIGHT} needs one capacitor from the other transistor's collector to its base: two transistors, each with one, make a flasher`,
+      `${RIGHT} needs one capacitor from the other transistor's collector to its base, for a flasher, or one resistor, for a latch: two transistors, each with one, make either`,
     );
   });
 
@@ -1137,7 +1137,84 @@ describe("two transistors flashing two lights, on a supply (ADR 0046)", () => {
       }),
     );
     expect(pnp).toContain(
-      "the 2N3906 with its emitter in f20 has no use ratsnest knows on a supply: two NPN transistors make a flasher (ADR 0046)",
+      "the 2N3906 with its emitter in f20 has no use ratsnest knows on a supply: two NPN transistors make a flasher or a latch (ADR 0046, ADR 0066)",
+    );
+  });
+});
+
+describe("two transistors holding one light or the other, as a latch, on a supply (ADR 0066)", () => {
+  const { circuit, layout } = FIXTURES["two-lights-latched"];
+  const problems = (edit: (parts: Part[]) => Part[]) =>
+    wiringProblems(circuit, edited(layout, edit));
+  const LEFT = "the 2N3904 with its emitter in f7";
+  const RIGHT = "the 2N3904 with its emitter in f21";
+  const resistor = (from: string, next: Part | null) => (parts: Part[]) =>
+    replace(parts, (p) => p.kind === "resistor" && p.from === from, next);
+
+  it("takes two crosswise, each with its light, its resistor from the other collector and its button", () => {
+    expect(wiringProblems(circuit, layout)).toEqual([]);
+  });
+
+  it("takes buttons that switch no light by being held, since each sets a half", () => {
+    const sayings = problems((parts) => parts).filter((problem) =>
+      problem.includes("switches no light"),
+    );
+    expect(sayings).toEqual([]);
+  });
+
+  it("finds a resistor from the other collector out of its range", () => {
+    const low = problems(resistor("h9", { kind: "resistor", ohms: 1000, from: "h9", to: "h22" }));
+    expect(low).toContain(
+      `${RIGHT}'s resistor from the other transistor's collector is 1 kΩ, outside 10 kΩ to 100 kΩ`,
+    );
+  });
+
+  it("finds a button's resistor out of its range", () => {
+    const high = problems(resistor("g3", { kind: "resistor", ohms: 220000, from: "g3", to: "g8" }));
+    expect(high).toContain(`${LEFT}'s resistor from its button is 220 kΩ, outside 10 kΩ to 100 kΩ`);
+  });
+
+  it("finds a half with no button to set it", () => {
+    const unset = problems((parts) =>
+      parts.filter((p) => !(p.kind === "resistor" && p.from === "g29")),
+    );
+    expect(unset).toContain(
+      `${RIGHT} has no button to set it: a latch's half is set by a button from +, through one resistor of 10 kΩ to 100 kΩ, to its base`,
+    );
+  });
+
+  it("finds a base fed from + with no button on its way", () => {
+    const always = problems((parts) =>
+      replace(parts, (p) => p.kind === "button" && p.button === "left", {
+        kind: "wire",
+        from: "i3",
+        to: "bottom+3",
+        role: "power",
+      }),
+    );
+    expect(always).toContain(
+      `${LEFT} has its base fed from + with no button on its way: a latch's half is set by a button from +, through a resistor of 10 kΩ to 100 kΩ, to its base`,
+    );
+  });
+
+  it("finds an emitter off −", () => {
+    const off = problems((parts) =>
+      replace(parts, (p) => p.kind === "wire" && p.from === "j21", null),
+    );
+    expect(off).toContain(`${RIGHT} has its emitter off −`);
+  });
+
+  it("finds a light in backwards", () => {
+    const turned = problems((parts) =>
+      replace(parts, (p) => p.kind === "led" && p.led === "blue", {
+        kind: "led",
+        led: "blue",
+        anode: "f10",
+        cathode: "f11",
+      }),
+    );
+    expect(turned).toContain(
+      "the blue LED is in backwards: its long leg must be towards +, and its short leg towards the 2N3904's collector",
     );
   });
 });

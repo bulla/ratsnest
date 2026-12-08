@@ -34,9 +34,9 @@ import {
   ANALOGUE_GPIOS,
   BASE_OHMS_RANGE,
   CHARGE_OHMS_RANGE,
-  FLASHER_BASE_OHMS_RANGE,
   LIGHT_OHMS_RANGE,
   LIGHT_SENSOR_OHMS_RANGE,
+  SUPPLY_BASE_OHMS_RANGE,
 } from "../netlist";
 import { isStanding, type Orientation } from "../orientation";
 import { resistorArrayCode } from "../resistor-arrays";
@@ -621,8 +621,9 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
     notes.push(words.transistorPinout(model, TRANSISTORS[model].legs, TRANSISTORS[model].unlike));
   }
   if (models.length > 0) {
-    // A flasher's base resistors set its beat, and are larger than a switch's (ADR 0046).
-    const [low, high] = circuit.supply ? FLASHER_BASE_OHMS_RANGE : BASE_OHMS_RANGE;
+    // A flasher's base resistors set its beat, and a latch's keep its dark light dark: both are
+    // larger than a switch's (ADR 0046, ADR 0066).
+    const [low, high] = circuit.supply ? SUPPLY_BASE_OHMS_RANGE : BASE_OHMS_RANGE;
     notes.push(words.baseResistor(words.ohms(low), words.ohms(high)));
   }
   for (const part of parts) {
