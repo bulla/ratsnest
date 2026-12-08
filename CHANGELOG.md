@@ -10,6 +10,8 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-08
+
 ### Added
 
 - A circuit may now start from a Raspberry Pi Zero 2 W, by `setup: { kind: "zero" }`. The engine

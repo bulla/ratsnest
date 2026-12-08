@@ -176,6 +176,15 @@
   "format": [
     "2"
   ],
+  "Jumper.kind": [
+    "required \"jumper\""
+  ],
+  "Jumper.pin": [
+    "required number"
+  ],
+  "Jumper.to": [
+    "required Hole"
+  ],
   "LcdPart.clock": [
     "required Hole"
   ],
@@ -497,7 +506,8 @@
   ],
   "type Circuit": [
     "PicoCircuit",
-    "SupplyCircuit"
+    "SupplyCircuit",
+    "ZeroCircuit"
   ],
   "type DiodeModel": [
     "1N4001",
@@ -541,6 +551,7 @@
     "DiodePart",
     "DipSwitchPart",
     "ElectrolyticPart",
+    "Jumper",
     "LcdPart",
     "LedPart",
     "LightDependentResistorPart",
@@ -573,7 +584,8 @@
   ],
   "type Setup": [
     "PicoSetup",
-    "SupplySetup"
+    "SupplySetup",
+    "ZeroSetup"
   ],
   "type TemperatureSensorModel": [
     "DHT20"
@@ -604,5 +616,26 @@
   ],
   "Wire.to": [
     "required Hole"
+  ],
+  "ZeroCircuit extends": [
+    "CircuitBase"
+  ],
+  "ZeroCircuit.buttons": [
+    "optional readonly Button[]"
+  ],
+  "ZeroCircuit.buzzers": [
+    "optional readonly Buzzer[]"
+  ],
+  "ZeroCircuit.leds": [
+    "optional readonly Led[]"
+  ],
+  "ZeroCircuit.script": [
+    "required Text"
+  ],
+  "ZeroCircuit.setup": [
+    "required ZeroSetup"
+  ],
+  "ZeroSetup.kind": [
+    "required \"zero\""
   ]
 }
