@@ -24,9 +24,11 @@ export const SUPPLY_CREDIT = SKILL_SUPPLY_CREDIT.en;
  * up (ADR 0054), the eighteenth a motion sensor beside the board, on jumpers, that lights a
  * light (ADR 0055, ADR 0056), and the nineteenth an LED bar graph whose segments each go to a pin of
  * their own and to ground through a resistor array (ADR 0058, ADR 0059). Then two lights that two
- * transistors, crosswise, keep one or the other lit, each set by a button (ADR 0066), and last, two
- * lights that two transistors flash, with an active buzzer beside one, which beeps as it lights
- * (ADR 0068).
+ * transistors, crosswise, keep one or the other lit, each set by a button (ADR 0066), two lights
+ * that two transistors flash, with an active buzzer beside one, which beeps as it lights (ADR 0068),
+ * two flashing on the right half of a full-size breadboard (ADR 0069), and last, a latch and a
+ * flasher with a buzzer side by side on one, the latch stopping the flasher through a Schottky
+ * diode (ADR 0070).
  */
 export const FIXTURE_IDS = [
   "two-lights",
@@ -55,6 +57,7 @@ export const FIXTURE_IDS = [
   "two-lights-latched",
   "two-lights-flashing-with-a-buzzer",
   "two-lights-flashing-on-a-full-size-board",
+  "flashing-stopped-by-a-latch",
 ] as const;
 
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -1496,6 +1499,120 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         },
       ],
       test: "The green LED and the blue one flash in turn, the green one dark only for a moment.",
+    },
+  },
+  "flashing-stopped-by-a-latch": {
+    circuit: {
+      name: "Flashing stopped by a latch",
+      description:
+        "Two lights latched on the left half of a full-size breadboard, and two flashing on the right with a buzzer, which a Schottky diode stops while the yellow light is lit.",
+      credit: SUPPLY_CREDIT,
+      supply: { volts: 4.5, rails: "bottom", breadboard: "full" },
+      leds: [
+        { id: "blue", name: "blue LED", colour: "blue" },
+        { id: "yellow", name: "yellow LED", colour: "yellow" },
+        { id: "green", name: "green LED", colour: "green" },
+        { id: "white", name: "white LED", colour: "white" },
+      ],
+      buttons: [
+        { id: "left", name: "BTN1", colour: "blue" },
+        { id: "right", name: "BTN2", colour: "yellow" },
+      ],
+      buzzers: [{ id: "buzzer", name: "buzzer" }],
+    },
+    layout: {
+      steps: [
+        {
+          title: "Join each bottom rail's two halves",
+          parts: [
+            { kind: "wire", from: "bottom+29", to: "bottom+32", role: "power" },
+            { kind: "wire", from: "bottom-29", to: "bottom-31", role: "ground" },
+          ],
+        },
+        {
+          title: "The latch's left transistor and the blue LED",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f7", base: "f8", collector: "f9" },
+            { kind: "wire", from: "j7", to: "bottom-7", role: "ground" },
+            { kind: "led", led: "blue", anode: "f11", cathode: "f10" },
+            { kind: "wire", from: "j9", to: "j10", role: "signal" },
+            { kind: "resistor", ohms: 1000, from: "j11", to: "bottom+11" },
+          ],
+        },
+        {
+          title: "The latch's right transistor and the yellow LED",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f21", base: "f22", collector: "f23" },
+            { kind: "wire", from: "j21", to: "bottom-21", role: "ground" },
+            { kind: "led", led: "yellow", anode: "f25", cathode: "f24" },
+            { kind: "wire", from: "j23", to: "j24", role: "signal" },
+            { kind: "resistor", ohms: 1000, from: "j25", to: "bottom+25" },
+          ],
+        },
+        {
+          title: "Two resistors crosswise",
+          parts: [
+            { kind: "resistor", ohms: 22000, from: "h9", to: "h22" },
+            { kind: "resistor", ohms: 22000, from: "i23", to: "i8" },
+          ],
+        },
+        {
+          title: "BTN1 and BTN2",
+          parts: [
+            { kind: "button", button: "left", columns: [3, 5] },
+            { kind: "wire", from: "j5", to: "bottom+5", role: "power" },
+            { kind: "resistor", ohms: 47000, from: "g3", to: "g8" },
+            { kind: "button", button: "right", columns: [15, 17] },
+            { kind: "wire", from: "j15", to: "bottom+15", role: "power" },
+            { kind: "resistor", ohms: 47000, from: "g17", to: "g22" },
+          ],
+        },
+        {
+          title: "The flasher's left transistor, the buzzer and the green LED",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f40", base: "f41", collector: "f42" },
+            { kind: "wire", from: "j40", to: "bottom-40", role: "ground" },
+            { kind: "resistor", ohms: 10000, from: "j41", to: "bottom+41" },
+            { kind: "buzzer", buzzer: "buzzer", plus: "f31", minus: "f34" },
+            { kind: "wire", from: "j31", to: "bottom+31", role: "power" },
+            { kind: "wire", from: "g34", to: "g42", role: "signal" },
+            { kind: "led", led: "green", anode: "f38", cathode: "f37" },
+            { kind: "wire", from: "j38", to: "bottom+38", role: "power" },
+            { kind: "resistor", ohms: 220, from: "h37", to: "h34" },
+            { kind: "resistor", ohms: 1000, from: "j34", to: "bottom+34" },
+          ],
+        },
+        {
+          title: "The flasher's right transistor and the white LED",
+          parts: [
+            { kind: "transistor", model: "2N3904", emitter: "f51", base: "f52", collector: "f53" },
+            { kind: "wire", from: "j51", to: "bottom-51", role: "ground" },
+            { kind: "resistor", ohms: 47000, from: "j52", to: "bottom+52" },
+            { kind: "led", led: "white", anode: "f58", cathode: "f57" },
+            { kind: "wire", from: "j58", to: "bottom+58", role: "power" },
+            { kind: "resistor", ohms: 220, from: "h53", to: "h57" },
+          ],
+        },
+        {
+          title: "The two capacitors",
+          parts: [
+            { kind: "electrolytic", microfarads: 10, plus: "f47", minus: "f48" },
+            { kind: "wire", from: "i47", to: "i42", role: "signal" },
+            { kind: "wire", from: "h48", to: "h52", role: "signal" },
+            { kind: "electrolytic", microfarads: 220, plus: "f45", minus: "f44" },
+            { kind: "wire", from: "g53", to: "g45", role: "signal" },
+            { kind: "wire", from: "h44", to: "h41", role: "signal" },
+          ],
+        },
+        {
+          title: "The diode from the flasher to the latch",
+          parts: [
+            { kind: "diode", model: "1N5819", anode: "h29", cathode: "h24" },
+            { kind: "wire", from: "j29", to: "j44", role: "signal", arch: true },
+          ],
+        },
+      ],
+      test: "Press BTN2: the yellow LED lights and the flasher stops, silent. Press BTN1: the blue LED lights, and the green LED and the white one flash in turn, the buzzer beeping with the green one.",
     },
   },
 };
