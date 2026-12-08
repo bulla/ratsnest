@@ -589,6 +589,24 @@ SET starting it again.
       on the same layout
 - [x] The `circuit` skill's knowledge of the 1N5819 and of the latch that stops a flasher
 
+### M30: the board model, every page the same
+
+M30 is done: the checks and the page ask a board for its header, its 3.3 V and its 5 V, the GPIO a
+part can go on and the ones it reads a voltage on, and a GPIO's name, rather than naming the Pico's,
+so that the Zero 2 W (M31) is a second board for the same rules (ADR 0071, ADR 0075). Nothing a reader
+sees changed: every example's page and drawing, in every language it has, at every quarter turn and
+in both themes, 832 files, came out byte for byte the same.
+
+- [x] `src/boards.ts`: a `Board`, the Pico 2 W's as `PICO`, read from the drawing's header table, and
+      the board a circuit starts from, none with a supply
+- [x] The wiring check: the nets join the board's header, and every rule asks the board for its
+      power, its 5 V, its analogue inputs and its GPIO's names, rather than naming `3V3(OUT)`, `VBUS`
+      or `GP15`
+- [x] The field checks: a light's, a button's or a buzzer's pin held to the board's usable GPIO
+- [x] The page: a pin's name and the analogue pins from the board
+- [x] A test that the wiring and field checks name no board's power, 5 V or GPIO themselves
+- [x] Every example's page and drawing, at every input, hashed before and after: the same
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -1063,3 +1081,8 @@ SET starting it again.
   the ones needing a library and the ring, so that a Zero is useful from the day it lands; a Zero
   test circuit for each rule is what stands behind that. The work is two milestones, the board model
   with every page the same (M30), then the Zero (M31).
+- 2026-12-08: M30, the board model. The wiring check named the Pico's `3V3(OUT)` and `VBUS` in some
+  thirty places and wrote every GPIO as `GP` and a number; they now ask a `Board`, the Pico's the one
+  there is. The proof was a hash of every example's page and drawing at all four inputs, taken before
+  the first change and compared after the last: 832 files, all the same. The drawing still draws the
+  Pico from its own header table, since where a board lies and how it looks are the drawing's.

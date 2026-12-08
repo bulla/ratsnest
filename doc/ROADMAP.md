@@ -64,15 +64,6 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
 - [ ] The engine's Russian table read by the owner's friend, who reads Russian, before it ships
       (ADR 0010, ADR 0011)
 
-### M30: the board model, every page the same
-
-- [ ] One description of a board, the Pico 2 W's: its header, its usable GPIO, its 3V3 and 5V, and
-      where it lies, read by the field checks, the wiring check, the drawing and the page, from
-      `pins.ts`, `netlist.ts`, `breadboard-svg.ts` and `page.ts` (ADR 0071, ADR 0075)
-- [ ] Every rule in the wiring check asking the board for its power and its pins, rather than naming
-      `3V3(OUT)` or `VBUS` (ADR 0075)
-- [ ] Every example's page, at every input, byte for byte what it was before
-
 ### M31: the Raspberry Pi Zero 2 W
 
 - [ ] `ZeroSetup`, `ZeroCircuit` and the `jumper` part in the format, and their field checks: the
@@ -252,3 +243,4 @@ file's Log.
 | M27       | The flasher with a buzzer: an active buzzer beeps beside one of a flasher's two lights      | 0068                                    |
 | M28       | The full-size breadboard: a supply's circuit on 63 columns, each rail split halfway         | 0069                                    |
 | M29       | The Schottky diode: a latch stops a flasher through a 1N5819, on a full-size breadboard     | 0070                                    |
+| M30       | The board model: every rule asks the board for its power and its pins, every page the same  | 0071, 0075                              |

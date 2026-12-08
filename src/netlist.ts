@@ -1,3 +1,4 @@
+import { type Board, type BoardPin, boardOf, PICO, pinOfGpio } from "./boards";
 import { formatNanofarads } from "./ceramics";
 import type { Layout, LedColour, Supply } from "./circuit";
 import {
@@ -35,7 +36,7 @@ import {
   usesSecondBoard,
 } from "./drawing/breadboard";
 import { formatMicrofarads, formatOhms } from "./drawing/breadboard-svg";
-import { HEADER_PINS, type HeaderPin, headerPinOfGpio, PIN_PITCH_MM } from "./drawing/geometry";
+import { PIN_PITCH_MM } from "./drawing/geometry";
 import { TEMPERATURE_SENSORS } from "./temperature-sensors";
 import { TRANSISTORS } from "./transistors";
 
@@ -52,12 +53,6 @@ import { TRANSISTORS } from "./transistors";
  * The answer is a list of problems, each naming the part, so a test can say which one is
  * wrong rather than only that something is.
  */
-
-/** The 3V3 a button presses against: the regulator's output, not the 5 V ones. */
-const POWER_LABEL = "3V3(OUT)";
-
-/** The 5 V an RGB LED and the ring take (scratchpi's ADR 0222, 0234): the USB's own, straight through. */
-const FIVE_VOLT_LABEL = "VBUS";
 
 /** What a light's resistor can be for a 3.3 V pin: bright enough to see, and safe. */
 export const LIGHT_OHMS_RANGE = [220, 1000] as const;
@@ -127,7 +122,7 @@ export const TIMING_SECONDS = 0.0001;
  */
 export const SLIDE_POTENTIOMETER_OHMS_RANGE = [1000, 100000] as const;
 /** The GPIOs a Pico 2 W can read a voltage on, its analogue inputs (ADR 0053). */
-export const ANALOGUE_GPIOS = [26, 27, 28] as const;
+export const ANALOGUE_GPIOS = PICO.analogueGpio;
 /**
  * What a light sensor's resistor to ground can be (ADR 0064, ADR 0065): 3.3 mA through it at most,
  * whatever the light, and low enough for the Pico's analogue input to read steadily. 10 kΩ puts a
@@ -173,7 +168,7 @@ class Nets {
   }
 }
 
-const pinNode = (pin: HeaderPin) => `pin ${pin.number}`;
+const pinNode = (pin: BoardPin) => `pin ${pin.number}`;
 
 type ButtonPart = Extract<Part, { kind: "button" }>;
 type Diode = Extract<Part, { kind: "diode" }>;
@@ -212,7 +207,7 @@ interface Way {
  * which the check then holds to that use, and the page tells apart from a diode on a light's way.
  */
 export function gatesOf(parts: readonly Part[]): Diode[] {
-  const open = wireUp(parts, () => false, false);
+  const open = wireUp(parts, () => false, undefined);
   const strip = (hole: Hole) => open.find(stripOf(hole));
   const transistors = parts.filter((part): part is Transistor => part.kind === "transistor");
   return parts.filter((part): part is Diode => {
@@ -235,12 +230,12 @@ export function gatesOf(parts: readonly Part[]): Diode[] {
 function wireUp(
   parts: readonly Part[],
   pressed: (part: ButtonPart) => boolean,
-  pico = true,
+  board: Board | undefined,
   slid: (part: SlideSwitch) => Hole | undefined = () => undefined,
 ): Nets {
   const nets = new Nets();
-  if (pico) {
-    for (const pin of HEADER_PINS) {
+  if (board) {
+    for (const pin of board.header) {
       nets.join(pinNode(pin), stripOf(holeOfPin(pin.number)));
       if (pin.kind === "ground") nets.join(pinNode(pin), "ground");
     }
@@ -602,23 +597,27 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     }
   }
 
-  const nets = wireUp(parts, () => false);
+  // Everything from here on is a board's: a Pico's, the board every rule below asks for its power,
+  // its pins and their names (ADR 0075).
+  const board = boardOf(circuit) ?? PICO;
+  const nets = wireUp(parts, () => false, board);
   const net = (hole: Hole) => nets.find(stripOf(hole));
   const ground = nets.find("ground");
-  const powerPin = HEADER_PINS.find((pin) => pin.label === POWER_LABEL);
+  const powerPin = board.header.find((pin) => pin.label === board.power);
   const power = powerPin ? nets.find(pinNode(powerPin)) : "";
-  const pinsIn = (node: string) => HEADER_PINS.filter((pin) => nets.find(pinNode(pin)) === node);
+  const pinsIn = (node: string) => board.header.filter((pin) => nets.find(pinNode(pin)) === node);
 
   const gpioNet = (gpio: number, what: string): string | undefined => {
-    const pin = headerPinOfGpio(gpio);
-    if (!pin) problems.push(`${what} is on GP${gpio}, which the Pico does not break out`);
+    const pin = pinOfGpio(board, gpio);
+    if (!pin)
+      problems.push(`${what} is on ${board.gpioName(gpio)}, which the Pico does not break out`);
     return pin ? nets.find(pinNode(pin)) : undefined;
   };
 
   // How many things are plugged into each net: a leg, or a Pico pin.
   const terminals = new Map<string, number>();
   const count = (node: string) => terminals.set(node, (terminals.get(node) ?? 0) + 1);
-  for (const pin of HEADER_PINS) count(nets.find(pinNode(pin)));
+  for (const pin of board.header) count(nets.find(pinNode(pin)));
   for (const part of parts) {
     if (part.kind === "wire") continue;
     const holes = part.kind === "button" ? sidesOf(part) : legsOf(part);
@@ -651,7 +650,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     if (!pin) continue;
     const anode = net(part.anode);
     const cathode = net(part.cathode);
-    const where = `GP${led.pin.gpio}`;
+    const where = `${board.gpioName(led.pin.gpio)}`;
 
     // A light on a transistor's collector, straight or through its resistor, is that transistor's.
     const reaches = (leg: string, collector: string) =>
@@ -668,18 +667,18 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       // light's legs faces it, are all that differ.
       const npn = TRANSISTORS[transistor.model].type === "NPN";
       const [toward, away] = npn ? [cathode, anode] : [anode, cathode];
-      const [rail, railName] = npn ? [power, POWER_LABEL] : [ground, "ground"];
+      const [rail, railName] = npn ? [power, board.power] : [ground, "ground"];
       const collectorName = `the ${transistor.model}'s collector`;
       if (reaches(away, collector) && !reaches(toward, collector)) {
         problems.push(
           npn
-            ? `${name} is in backwards: its long leg must be towards ${POWER_LABEL}, and its short leg towards ${collectorName}`
+            ? `${name} is in backwards: its long leg must be towards ${board.power}, and its short leg towards ${collectorName}`
             : `${name} is in backwards: its long leg must be towards ${collectorName}, and its short leg towards ground`,
         );
         continue;
       }
       if (net(transistor.emitter) !== (npn ? ground : power)) {
-        problems.push(`${tName} has its emitter off ${npn ? "ground" : POWER_LABEL}`);
+        problems.push(`${tName} has its emitter off ${npn ? "ground" : board.power}`);
       }
       const base = net(transistor.base);
       const bases = between(pin, base);
@@ -753,7 +752,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
 
   // An RGB LED (scratchpi's ADR 0222), and the ring (scratchpi's ADR 0234): +5 V from VBUS, ground, data in from its
   // pin, and data out joined to nothing. No resistor: each controller sets its own current.
-  const fiveVoltPin = HEADER_PINS.find((pin) => pin.label === FIVE_VOLT_LABEL);
+  const fiveVoltPin = board.header.find((pin) => pin.label === board.fiveVolts);
   const fiveVolt = fiveVoltPin ? nets.find(pinNode(fiveVoltPin)) : "";
   for (const led of circuit.leds) {
     const part = parts.find((p) => (p.kind === "rgbLed" || p.kind === "ring") && p.led === led.id);
@@ -762,11 +761,11 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     const pin = gpioNet(led.pin.gpio, name);
     if (!pin) continue;
     if (net(part.power) !== fiveVolt) {
-      problems.push(`${name}'s +5 V leg is not on ${FIVE_VOLT_LABEL}`);
+      problems.push(`${name}'s +5 V leg is not on ${board.fiveVolts}`);
     }
     if (net(part.ground) !== ground) problems.push(`${name}'s ground leg is not on ground`);
     if (net(part.dataIn) !== pin) {
-      problems.push(`${name}'s data in is not on GP${led.pin.gpio}`);
+      problems.push(`${name}'s data in is not on ${board.gpioName(led.pin.gpio)}`);
     }
     if ((terminals.get(net(part.dataOut)) ?? 0) !== 1) {
       problems.push(`${name}'s data out is joined to something, and must join nothing`);
@@ -782,12 +781,12 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     if (!pin) continue;
     const sides = sidesOf(part).map(net);
     if (!(sides.includes(pin) && sides.includes(power) && pin !== power)) {
-      problems.push(`${name} is not between GP${button.pin.gpio} and ${POWER_LABEL}`);
+      problems.push(`${name} is not between ${board.gpioName(button.pin.gpio)} and ${board.power}`);
     }
     const pullDown = between(pin, ground);
     if (pullDown.length !== 1) {
       problems.push(
-        `${name} needs one resistor from GP${button.pin.gpio} to ground, not ${pullDown.length}`,
+        `${name} needs one resistor from ${board.gpioName(button.pin.gpio)} to ground, not ${pullDown.length}`,
       );
     } else {
       const resistor = pullDown[0] as Extract<Part, { kind: "resistor" }>;
@@ -809,9 +808,11 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     const pin = gpioNet(buzzer.pin.gpio, name);
     if (!pin) continue;
     if (net(part.plus) === ground && net(part.minus) === pin) {
-      problems.push(`${name} is in backwards: its + leg must be on GP${buzzer.pin.gpio}`);
+      problems.push(
+        `${name} is in backwards: its + leg must be on ${board.gpioName(buzzer.pin.gpio)}`,
+      );
     } else if (net(part.plus) !== pin || net(part.minus) !== ground) {
-      problems.push(`${name} is not between GP${buzzer.pin.gpio} and ground`);
+      problems.push(`${name} is not between ${board.gpioName(buzzer.pin.gpio)} and ground`);
     }
   }
 
@@ -874,23 +875,23 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     const name = describe(potentiometer, circuit);
     const ends = [net(potentiometer.end), net(potentiometer.otherEnd)];
     const wiper = net(potentiometer.wiper);
-    const analogue = ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`);
+    const analogue = board.analogueGpio.map((gpio) => `${board.gpioName(gpio)}`);
     if (wiper === power || wiper === ground) {
       problems.push(
-        `${name} has its wiper on ${wiper === power ? POWER_LABEL : "ground"}: its wiper, beside one end, goes to an analogue pin, ${analogue.join(", ").replace(/, (?=[^,]*$)/, " or ")}, and its two ends to ${POWER_LABEL} and ground`,
+        `${name} has its wiper on ${wiper === power ? board.power : "ground"}: its wiper, beside one end, goes to an analogue pin, ${analogue.join(", ").replace(/, (?=[^,]*$)/, " or ")}, and its two ends to ${board.power} and ground`,
       );
       continue;
     }
     if (!(ends.includes(power) && ends.includes(ground))) {
       const on = ends.map((end) =>
         end === power
-          ? POWER_LABEL
+          ? board.power
           : end === ground
             ? "ground"
             : (pinsIn(end)[0]?.label ?? "nothing"),
       );
       problems.push(
-        `${name} has its ends on ${on.join(" and ")}: one end goes on ${POWER_LABEL} and the other on ground`,
+        `${name} has its ends on ${on.join(" and ")}: one end goes on ${board.power} and the other on ground`,
       );
       continue;
     }
@@ -932,20 +933,21 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     // A resistor from either leg to ground is the sensor's, even where its wiring is wrong, which
     // its own problem says.
     for (const leg of legsOf(sensor)) for (const r of between(net(leg), ground)) accounted.add(r);
-    const analogue = ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`)
+    const analogue = board.analogueGpio
+      .map((gpio) => `${board.gpioName(gpio)}`)
       .join(", ")
       .replace(/, (?=[^,]*$)/, " or ");
     let low: string;
     if (sensor.kind === "phototransistor") {
       if (net(sensor.emitter) === power) {
         problems.push(
-          `${name} is in backwards: its collector, the longer leg, goes on ${POWER_LABEL}, and its emitter, the shorter one, on an analogue pin`,
+          `${name} is in backwards: its collector, the longer leg, goes on ${board.power}, and its emitter, the shorter one, on an analogue pin`,
         );
         continue;
       }
       if (net(sensor.collector) !== power) {
         problems.push(
-          `${name} has its collector on ${pinsIn(net(sensor.collector))[0]?.label ?? (net(sensor.collector) === ground ? "ground" : "nothing")}: it goes on ${POWER_LABEL}, and its emitter on an analogue pin, ${analogue}`,
+          `${name} has its collector on ${pinsIn(net(sensor.collector))[0]?.label ?? (net(sensor.collector) === ground ? "ground" : "nothing")}: it goes on ${board.power}, and its emitter on an analogue pin, ${analogue}`,
         );
         continue;
       }
@@ -954,7 +956,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       const [from, to] = [net(sensor.from), net(sensor.to)];
       if (from !== power && to !== power) {
         problems.push(
-          `${name} has neither leg on ${POWER_LABEL}: one goes there, and the other on an analogue pin, ${analogue}`,
+          `${name} has neither leg on ${board.power}: one goes there, and the other on an analogue pin, ${analogue}`,
         );
         continue;
       }
@@ -963,7 +965,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
     const leg = sensor.kind === "phototransistor" ? "its emitter" : "its other leg";
     if (low === power || low === ground) {
       problems.push(
-        `${name} has ${leg} on ${low === power ? POWER_LABEL : "ground"}: it goes on an analogue pin, ${analogue}, with a resistor to ground`,
+        `${name} has ${leg} on ${low === power ? board.power : "ground"}: it goes on an analogue pin, ${analogue}, with a resistor to ground`,
       );
       continue;
     }
@@ -975,7 +977,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       );
       continue;
     }
-    if (!ANALOGUE_GPIOS.some((gpio) => `GP${gpio}` === pin.label)) {
+    if (!board.analogueGpio.some((gpio) => `${board.gpioName(gpio)}` === pin.label)) {
       problems.push(
         `${name} has ${leg} on ${pin.label}, which reads no voltage: an analogue pin, ${analogue}, does`,
       );
@@ -1005,7 +1007,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
   // A PIR motion sensor (ADR 0055): VCC on VBUS, the 5 V it runs on, GND on ground, and OUT straight
   // on one GPIO, with nothing else on it, which reads high while it sees movement. No resistor: OUT
   // is driven both ways.
-  const vbusPin = HEADER_PINS.find((pin) => pin.label === FIVE_VOLT_LABEL);
+  const vbusPin = board.header.find((pin) => pin.label === board.fiveVolts);
   const vbus = vbusPin ? nets.find(pinNode(vbusPin)) : "";
   for (const sensor of parts) {
     if (sensor.kind !== "pir") continue;
@@ -1018,7 +1020,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
             .join(" and ") || "nothing";
     if (net(sensor.power) !== vbus) {
       problems.push(
-        `${name} has its VCC on ${on(net(sensor.power))}: it goes on ${FIVE_VOLT_LABEL}, the 5 V it runs on`,
+        `${name} has its VCC on ${on(net(sensor.power))}: it goes on ${board.fiveVolts}, the 5 V it runs on`,
       );
     }
     if (net(sensor.ground) !== ground) {
@@ -1069,7 +1071,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
         );
         continue;
       }
-      if (fiveVolts && (ANALOGUE_GPIOS as readonly number[]).includes(pin.gpio)) {
+      if (fiveVolts && board.analogueGpio.includes(pin.gpio)) {
         found.push(
           `${name} has its ${role} on ${pin.label}, which the ADC shares and which cannot take the 5 V its backpack pulls ${role} up to: put it on another I2C pin`,
         );
@@ -1087,7 +1089,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       const [data, clock] = [i2cOf(gpios.SDA), i2cOf(gpios.SCL)];
       if (data.bus !== clock.bus) {
         found.push(
-          `${name} has its SDA on I2C${data.bus}'s GP${gpios.SDA} and its SCL on I2C${clock.bus}'s GP${gpios.SCL}: both go on one bus, such as GP${gpios.SDA} and GP${gpios.SDA + 1}`,
+          `${name} has its SDA on I2C${data.bus}'s ${board.gpioName(gpios.SDA)} and its SCL on I2C${clock.bus}'s ${board.gpioName(gpios.SCL)}: both go on one bus, such as ${board.gpioName(gpios.SDA)} and ${board.gpioName(gpios.SDA + 1)}`,
         );
       }
     }
@@ -1108,7 +1110,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
             .join(" and ") || "nothing";
     if (net(screen.power) !== vbus) {
       problems.push(
-        `${name} has its VCC on ${on(net(screen.power))}: it goes on ${FIVE_VOLT_LABEL}, the 5 V it runs on`,
+        `${name} has its VCC on ${on(net(screen.power))}: it goes on ${board.fiveVolts}, the 5 V it runs on`,
       );
     }
     if (net(screen.ground) !== ground) {
@@ -1130,7 +1132,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
             .join(" and ") || "nothing";
     if (net(sensor.power) !== power) {
       problems.push(
-        `${name} has its VDD on ${on(net(sensor.power))}: it goes on ${POWER_LABEL}, the 3.3 V the Pico's pins work at`,
+        `${name} has its VDD on ${on(net(sensor.power))}: it goes on ${board.power}, the 3.3 V the Pico's pins work at`,
       );
     }
     if (net(sensor.ground) !== ground) {
@@ -1150,7 +1152,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       const ends = [net(top), net(bottom)];
       if (ends.includes(power)) {
         problems.push(
-          `${name} has a leg on ${POWER_LABEL}: each switch goes from ground to a pin of its own, which the script pulls up inside the Pico, since its pull-downs cannot be relied on (erratum E9)`,
+          `${name} has a leg on ${board.power}: each switch goes from ground to a pin of its own, which the script pulls up inside the Pico, since its pull-downs cannot be relied on (erratum E9)`,
         );
         return;
       }
@@ -1279,7 +1281,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       problems.push(
         TRANSISTORS[transistor.model].type === "NPN"
           ? `${describe(transistor, circuit)} switches no light: its emitter goes on ground, its base through a resistor from a light's pin, and its collector under the light`
-          : `${describe(transistor, circuit)} switches no light: its emitter goes on ${POWER_LABEL}, its base through a resistor from a light's pin, and its collector over the light`,
+          : `${describe(transistor, circuit)} switches no light: its emitter goes on ${board.power}, its base through a resistor from a light's pin, and its collector over the light`,
       );
     }
   }
@@ -1295,14 +1297,14 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
   // Shorts: a pin joined to ground, pressed or not, and two pins joined to each other while
   // nothing is pressed — pressing a button is exactly a pin meeting 3V3.
   const shorts = (pressed: boolean): string[] => {
-    const state = wireUp(parts, () => pressed);
+    const state = wireUp(parts, () => pressed, board);
     const found: string[] = [];
     const seen = new Set<string>();
-    for (const pin of HEADER_PINS) {
+    for (const pin of board.header) {
       const node = state.find(pinNode(pin));
       if (seen.has(node)) continue;
       seen.add(node);
-      const pins = HEADER_PINS.filter((p) => state.find(pinNode(p)) === node);
+      const pins = board.header.filter((p) => state.find(pinNode(p)) === node);
       const others = pins.filter((p) => p.kind !== "ground");
       const names = others.map((p) => p.label).join(" and ");
       if (others.length > 0 && pins.length > others.length) {
@@ -1335,7 +1337,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
         ? pins.some((p) => p.kind === "ground")
         : part.role === "power"
           ? pins.some(
-              (p) => p.label === POWER_LABEL || (p.label === FIVE_VOLT_LABEL && takesFiveVolts),
+              (p) => p.label === board.power || (p.label === board.fiveVolts && takesFiveVolts),
             )
           : pins.some((p) => p.kind === "gpio") && pins.every((p) => p.kind === "gpio");
     if (!carries) {
@@ -1408,11 +1410,11 @@ function supplyWiringProblems(
     wireUp(
       parts,
       (part) => !released.has(part),
-      false,
+      undefined,
       (slide) => setting.get(slide),
     );
   /** Nothing held, and every slide switch joined to neither of its outer legs. */
-  const open = wireUp(parts, () => false, false);
+  const open = wireUp(parts, () => false, undefined);
   /** Every button held, at each way the switches can be set: what lights each light. */
   const states = settings.map((setting) => held(new Set(), setting));
   const plusOf = (nets: Nets) => nets.find(stripOf(leads.plus));
@@ -1425,7 +1427,7 @@ function supplyWiringProblems(
     const unheld = wireUp(
       parts,
       () => false,
-      false,
+      undefined,
       (slide) => setting.get(slide),
     );
     if (plusOf(unheld) === minusOf(unheld)) {
@@ -1584,7 +1586,7 @@ function supplyWiringProblems(
     const unheld = wireUp(
       parts,
       () => false,
-      false,
+      undefined,
       (slide) => setting.get(slide),
     );
     return [
