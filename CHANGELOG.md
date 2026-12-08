@@ -10,6 +10,8 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
 ### Added
 
 - Two NPN transistors on a supply may now latch one light or the other, an SR latch: each one's
