@@ -60,6 +60,34 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
 - [ ] The engine's Russian table read by the owner's friend, who reads Russian, before it ships
       (ADR 0010, ADR 0011)
 
+### M27: the board model, every page the same
+
+- [ ] One description of a board, the Pico 2 W's: its header, its usable GPIO, its 3V3 and 5V, and
+      where it lies, read by the field checks, the wiring check, the drawing and the page, from
+      `pins.ts`, `netlist.ts`, `breadboard-svg.ts` and `page.ts` (ADR 0068, ADR 0072)
+- [ ] Every rule in the wiring check asking the board for its power and its pins, rather than naming
+      `3V3(OUT)` or `VBUS` (ADR 0072)
+- [ ] Every example's page, at every input, byte for byte what it was before
+
+### M28: the Raspberry Pi Zero 2 W
+
+- [ ] `ZeroSetup`, `ZeroCircuit` and the `jumper` part in the format, and their field checks: the
+      header pin's number, the BCM GPIO a light or a button names, and the parts a Zero refuses
+      (ADR 0068, ADR 0070, ADR 0072)
+- [ ] The Zero's header as a table, and the wiring check's Zero: its jumpers joined to its lights and
+      buttons, GPIO 0 and 1 refused, no button on GPIO 2 or 3, and 5V only where VBUS may go
+      (ADR 0070)
+- [ ] The Zero drawn from Raspberry Pi's published measurements, past the bottom edge, its used pins
+      named, its jumpers coloured by their pin, and `ATTRIBUTION.md` saying so (ADR 0069, ADR 0074)
+- [ ] The Zero's page in English, French and Russian: its first step, the drawing's introduction,
+      its parts list's lines, the shutdown note and "Test it over SSH" (ADR 0071, ADR 0073)
+- [ ] A Zero test circuit for each rule a Zero circuit can meet (ADR 0072)
+- [ ] The `circuit` skill: a third setup to ask for, the Zero's default credit, and `gpiozero` for
+      each part (ADR 0071, ADR 0074)
+- [ ] `examples/zero-push-button.ts`, then the motion light on a Zero, its sensor past the top edge
+      (ADR 0068, ADR 0069)
+- [ ] Release 0.2.2, then both circuits in `rnest-circuits`
+
 ### M11: done, and 1.0.0
 
 - [ ] Every milestone before it landed, and nothing in Open points that blocks a stable release
@@ -169,7 +197,7 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
 - **The bar graph lit from the DIP switch**, at the owner's asking: both on the second breadboard,
   each switch lighting its segment, the tutorial's later activities (ADR 0054, ADR 0058).
 - **A full-size breadboard**, probably drawn standing up, and **other boards**: the rest of the Pico
-  family first (ADR 0002, ADR 0003)
+  family, and the original Zero W, whose header is the Zero 2 W's (ADR 0002, ADR 0003, ADR 0068)
 - **Solid 2**, when something on a page has to change after it is made, such as a page that picks the
   four inputs and shows the result (ADR 0008)
 - **More languages**, each a table of the engine's sentences and its typography's rules (ADR 0010,
