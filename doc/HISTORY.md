@@ -545,6 +545,29 @@ time it lights (ADR 0068). It brought a buzzer on a supply, an active one, and i
       for every rule it is refused by
 - [x] The `circuit` skill's knowledge of the buzzer on a supply
 
+### M28: the full-size breadboard
+
+M28 is done: a circuit with a supply may stand on a full-size breadboard, 63 columns, each of its
+rails split halfway into two strips that a wire joins (ADR 0069). It brought no circuit of its own:
+the owner's next, the latch and the flasher side by side, needs it, and comes with the diode that
+joins them.
+
+- [x] The decision, before any code: a full-size board for a supply's circuit alone, its rails
+      modelled as split, since a layout correct on a split board is correct on one that is not
+      (ADR 0069), amending ADR 0002
+- [x] `breadboard: "full"` in a supply's `setup`, refused in a Pico's, and the field checks holding
+      every hole to the board the circuit says, a hole past column 30 on a half-size board saying
+      what would take it
+- [x] The wiring check's rails in two strips each on a full-size board, and a rail's right half that
+      a part uses but no wire joins to the supply said alone, as a short is
+- [x] The drawing: the board's width, its holes, its column numbers, its rails' lines broken
+      halfway, and its labels' ends, told which board it draws, as the crowding check is
+- [x] The parts list's line and the drawing's title for a full-size board, in English, French and
+      Russian
+- [x] A test circuit on the right half of a full-size board, and a variant for every rule it is
+      refused by
+- [x] The `circuit` skill's knowledge of the full-size board
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -989,3 +1012,13 @@ time it lights (ADR 0068). It brought a buzzer on a supply, an active one, and i
   crowding check had not seen, since a buzzer had stood alone on its only page; its body now keeps
   tags off and lifts a light's leader, and the layout found has the buzzer at the board's left end,
   its jumper lying flat, and the capacitors swapped so that no tag crowds at any turn.
+- 2026-12-08: M28. The latch and the flasher side by side, as the owner's video builds them, do not
+  fit on a half-size board, and ADR 0002 had refused a full-size one because many split their rails
+  halfway. Modelling the split rather than choosing a kind of board made the question go away: a
+  wire across the middle is needless on a board whose rails run through, and harmless (ADR 0069).
+  The drawing had read the half-size board's width as a constant in a dozen places, the labels'
+  margin and ends among them, and now asks the board it is drawing, set for the length of a drawing
+  as the Pico already was. The first wiring check on a rail's unjoined half said a dozen other things
+  as well, every part on it being off + or −; it now says that one thing, as a short does. The first
+  field check said the same of every hole past column 30 on a half-size board, and now says that a
+  supply's circuit may stand on a full-size one, which a Pico's cannot.
