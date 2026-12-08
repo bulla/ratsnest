@@ -2,10 +2,10 @@ import type { Language } from "../format";
 import { CIRCUIT_SKILL } from "../init";
 
 /**
- * The credits the `circuit` skill writes into a new circuit (ADR 0035), one for a circuit on a Pico
- * and one for a circuit with a supply, read from the skill itself, so that the tests hold the defaults
- * people are given to every check a circuit's text is held to: its languages' rules, Nunito's
- * letters, and the room along a drawing's edge.
+ * The credits the `circuit` skill writes into a new circuit (ADR 0035), one for a circuit on a Pico,
+ * one for a circuit with a supply and one for a circuit on a Zero, read from the skill itself, so
+ * that the tests hold the defaults people are given to every check a circuit's text is held to: its
+ * languages' rules, Nunito's letters, and the room along a drawing's edge.
  */
 function skillCredit(label: string): Readonly<Record<Language, string>> {
   const at = CIRCUIT_SKILL.indexOf(`\n${label}`);
@@ -30,3 +30,6 @@ export const SKILL_CREDIT = skillCredit("For a circuit on a Pico:");
 
 /** The credit the skill writes into a circuit with a supply, whose drawing has no Pico. */
 export const SKILL_SUPPLY_CREDIT = skillCredit("For a circuit with a supply");
+
+/** The credit the skill writes into a circuit on a Zero, which ratsnest draws itself (ADR 0077). */
+export const SKILL_ZERO_CREDIT = skillCredit("For a circuit on a Zero");

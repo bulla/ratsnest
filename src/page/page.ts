@@ -1,4 +1,4 @@
-import { boardOf, PICO, pinOfGpio, pinOfNumber } from "../boards";
+import { boardOf, PICO, pinOfGpio, pinOfNumber, ZERO } from "../boards";
 import { ceramicCode } from "../ceramics";
 import type { ButtonColour, Layout, LedColour, PlainLed, ShownCircuit } from "../circuit";
 import { breadboardOf } from "../circuit";
@@ -23,6 +23,7 @@ import {
   type Band,
   type DrawnPart,
   drawBreadboard,
+  jumperRoleOf,
   PICO_GROUP,
   type PinTag,
   resistorBands,
@@ -154,7 +155,7 @@ const holeHtml = (hole: Hole, words: PageWords, pico = true): string => {
 };
 
 interface Names {
-  /** Whether the circuit is on a Pico, or has a supply in its place (ADR 0032). */
+  /** Whether the circuit is on a Pico, or has a supply or a Zero in its place (ADR 0032, ADR 0071). */
   readonly pico: boolean;
   readonly led: (id: string) => string;
   readonly button: (id: string) => string;
@@ -167,7 +168,7 @@ function namesOf(circuit: ShownCircuit): Names {
   const find = (list: readonly { id: string; name: string }[], id: string) =>
     list.find((item) => item.id === id)?.name ?? id;
   return {
-    pico: !circuit.supply,
+    pico: !circuit.supply && !circuit.zero,
     led: (id) => find(circuit.leds, id),
     button: (id) => find(circuit.buttons, id),
     cap: (id) => buttonColourOf(circuit, id),
@@ -271,6 +272,13 @@ function sentenceOf(part: Part, names: Names, words: PageWords): string {
         part.board === 2,
       );
     }
+    case "jumper":
+      return words.zeroJumper(
+        words.wire(jumperRoleOf(part.pin), 1),
+        part.pin,
+        escaped(pinOfNumber(ZERO, part.pin)?.label ?? ""),
+        at(part.to),
+      );
     case "pir":
       return words.pir(escaped(part.name), at(part.power), at(part.output), at(part.ground));
     case "lcd":
@@ -433,7 +441,16 @@ function partsListHtml(
 ): string {
   const boards = usesSecondBoard(parts) ? 2 : 1;
   const items: [number, string][] = [
-    [1, circuit.supply ? words.listSupply(circuit.supply.volts) : words.listPico],
+    ...(circuit.zero
+      ? ([
+          [1, words.listZero],
+          [1, words.listCard(link(ZERO_GUIDE, words.cardGuide))],
+          [1, words.listZeroSupply],
+        ] satisfies [number, string][])
+      : ([[1, circuit.supply ? words.listSupply(circuit.supply.volts) : words.listPico]] satisfies [
+          number,
+          string,
+        ][])),
     breadboardOf(circuit) === "full"
       ? [1, words.listFullBreadboard]
       : [boards, words.listBreadboard(boards)],
@@ -526,6 +543,9 @@ function partsListHtml(
       words.listJumpers(sensors.length, screens.length),
     ]);
   }
+  // The Zero's own jumpers, one for each of its pins the circuit uses (ADR 0073).
+  const jumpers = parts.filter((p) => p.kind === "jumper").length;
+  if (jumpers > 0) items.push([jumpers, words.listZeroJumpers(jumpers)]);
   const microfarads = [
     ...new Set(parts.flatMap((p) => (p.kind === "electrolytic" ? [p.microfarads] : []))),
   ].sort((a, b) => a - b);
@@ -570,7 +590,7 @@ function partsListHtml(
       if (count > 0) items.push([count, list(words.wire(role, count), count)]);
     }
   }
-  if (!circuit.supply) items.push([1, words.listCable]);
+  if (!circuit.supply && !circuit.zero) items.push([1, words.listCable]);
   return items
     .map(([count, what]) => `<li><span class="count">${count}</span><span>${what}</span></li>`)
     .join("");
@@ -642,7 +662,9 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
   if (parts.some((p) => p.kind === "slidePotentiometer")) {
     notes.push(words.slidePotentiometerWiper(PICO.analogueGpio.map(PICO.gpioName)));
   }
-  if (parts.some((p) => p.kind === "dipSwitch")) notes.push(words.dipPullUp);
+  if (parts.some((p) => p.kind === "dipSwitch")) {
+    notes.push(circuit.zero ? words.zeroDipPullUp : words.dipPullUp);
+  }
   const analogue = PICO.analogueGpio.map(PICO.gpioName);
   if (parts.some((p) => p.kind === "lightDependentResistor")) {
     notes.push(words.lightDependentResistorNote(analogue));
@@ -691,8 +713,13 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
     notes.push(words.diodePolarity, words.diodeAlike(DIODE_NAMES));
   }
   if (gates.length > 0) notes.push(words.diodeGate(SCHOTTKY_NAMES));
-  notes.push(words.rowsLettered, circuit.supply ? words.supplyUnplug : words.unplug);
-  return notes.map((note) => `<li>${escaped(note)}</li>`).join("");
+  notes.push(words.rowsLettered);
+  if (!circuit.zero) notes.push(circuit.supply ? words.supplyUnplug : words.unplug);
+  return (
+    notes.map((note) => `<li>${escaped(note)}</li>`).join("") +
+    // A Zero is shut down before it is unplugged, which says a command (ADR 0076).
+    (circuit.zero ? `<li>${words.zeroShutdown("<code>sudo shutdown now</code>")}</li>` : "")
+  );
 }
 
 /**
@@ -722,7 +749,8 @@ function drawingOf(circuit: ShownCircuit, layout: Layout, inputs: PageInputs): s
     orientation,
     ohms: words.ohms,
     parts: drawn,
-    tags: supply ? [] : tagsOf(layout),
+    tags: supply || circuit.zero ? [] : tagsOf(layout),
+    ...(circuit.zero ? { zero: true as const } : {}),
     ...(supply
       ? {
           supply: {
@@ -740,13 +768,26 @@ function drawingOf(circuit: ShownCircuit, layout: Layout, inputs: PageInputs): s
         ? words.fullDrawingTitle(circuit.name)
         : words.drawingTitle(circuit.name, usesSecondBoard(parts) ? 2 : 1),
     description: [
-      supply ? words.supplyIntro(volts, orientation) : words.drawingIntro(orientation),
+      supply
+        ? words.supplyIntro(volts, orientation)
+        : circuit.zero
+          ? words.zeroIntro(orientation)
+          : words.drawingIntro(orientation),
       ...layout.steps.flatMap((step) =>
         step.parts.map((part) => plain(sentenceOf(part, names, words))),
       ),
     ].join(" "),
   });
 }
+
+/** Raspberry Pi's guide to a card with Raspberry Pi OS, set up for SSH, which a Zero's page links (ADR 0074). */
+const ZERO_GUIDE = "https://www.raspberrypi.com/documentation/computers/getting-started.html";
+
+/**
+ * The file a Zero circuit's script is saved as, named after the circuit as Python names a module
+ * (ADR 0074): `zero-push-button` saves as `zero_push_button.py`.
+ */
+const scriptFileOf = (circuit: string): string => `${circuit.replace(/[^A-Za-z0-9]+/g, "_")}.py`;
 
 /** A link that leaves the page, to a library's page or one of its files (ADR 0062). */
 const link = (address: string, text: string): string =>
@@ -776,7 +817,8 @@ export function wiringPage(
   const volts = supply ? words.volts(supply.volts) : "";
 
   // A circuit on a Pico starts with the Pico and ends with its script; one with a supply has no
-  // Pico, and ends with its supply connected and its test (ADR 0032).
+  // Pico, and ends with its supply connected and its test (ADR 0032). One on a Zero starts with the
+  // Zero laid beside the board, and ends with its script run over SSH (ADR 0076).
   const first = supply ? 1 : 2;
   const leads = supply ? supplyLeadsOf(supply.rails) : undefined;
   const steps = [
@@ -785,8 +827,10 @@ export function wiringPage(
       : [
           stepHtml({
             number: 1,
-            title: words.picoTitle,
-            body: picoStep(circuit, words, orientation),
+            title: circuit.zero ? words.zeroTitle(orientation) : words.picoTitle,
+            body: circuit.zero
+              ? words.zeroBody(orientation)
+              : picoStep(circuit, words, orientation),
             groups: PICO_GROUP,
           }),
         ]),
@@ -815,14 +859,27 @@ export function wiringPage(
         })
       : stepHtml({
           number: layout.steps.length + first,
-          title: words.testTitle,
-          body: words.testBody(escaped(layout.test)),
+          title: circuit.zero ? words.zeroTestTitle : words.testTitle,
+          body: circuit.zero
+            ? words.zeroTestBody(scriptFileOf(inputs.circuit), escaped(layout.test))
+            : words.testBody(escaped(layout.test)),
           groups: TEST_GROUP,
           test: true,
         }),
   ];
 
-  const usesPower = parts.some((p) => p.kind === "wire" && p.role === "power");
+  // On a Zero, the + rail has 3V3 only where a jumper or a wire brings power to it: its 5V reaches a
+  // part by a wire of the same colour, never the rail (ADR 0073).
+  const usesPower = circuit.zero
+    ? parts.some(
+        (p) =>
+          (p.kind === "wire" || p.kind === "jumper") &&
+          (p.kind === "wire"
+            ? p.role === "power"
+            : pinOfNumber(ZERO, p.pin)?.label === ZERO.power) &&
+          legsOf(p).some((hole) => holeAt(hole).kind === "rail"),
+      )
+    : parts.some((p) => p.kind === "wire" && p.role === "power");
   // The circuit's own credit (ADR 0035), and no footer at all when it has none.
   const footer =
     circuit.credit === undefined ? "" : `\n  <footer>\n    ${escaped(circuit.credit)}\n  </footer>`;
@@ -870,7 +927,7 @@ ${
     ? ""
     : `
       <div class="script-head">
-        <h2 id="script-title">${escaped(words.script)}</h2>
+        <h2 id="script-title">${escaped(circuit.zero ? words.zeroScript : words.script)}</h2>
         <button class="copy" type="button" data-copies="script" data-copied="${escaped(words.copied)}" data-selected="${escaped(words.selected)}">${escaped(words.copy)}</button>
       </div>
 ${(layout.libraries ?? [])

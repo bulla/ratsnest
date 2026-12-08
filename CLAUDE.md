@@ -40,7 +40,8 @@ on a supply (M26), and the flasher with a buzzer, an active buzzer beeping besid
 (M27), and the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway (M28),
 and the Schottky diode, by which the latch beside a flasher on that board stops it (M29), M26 to M29
 released together in 0.2.2. The checks ask a board model for its power and pins, every page the same
-(M30), before the Raspberry Pi Zero 2 W is a second board (M31).
+(M30), and the Raspberry Pi Zero 2 W is a second board, below the breadboard, joined by jumpers and
+tested over SSH (M31).
 M6 waits on the owner, for a reader of Russian; the roadmap's Open points say what it needs, in
 [`doc/ROADMAP.md`](doc/ROADMAP.md).
 
@@ -257,7 +258,9 @@ there.
 │                        one light or the other (ADR 0066), and `flasher-with-a-buzzer.ts`, an
 │                        active buzzer beside a flasher's light (ADR 0068), and
 │                        `latch-and-flasher.ts`, the two joined by a Schottky diode on a
-│                        full-size breadboard (ADR 0069, ADR 0070): ratsnest's own,
+│                        full-size breadboard (ADR 0069, ADR 0070), and `zero-push-button.ts`
+│                        and `zero-motion-light.ts`, on a Raspberry Pi Zero 2 W below the
+│                        board (ADR 0071 to ADR 0077): ratsnest's own,
 │                        checked like anyone's, and in
 │                        `format-1/` the files the migration to format 2 is tested on, one for each
 │                        example older than format 2, left out of the type check (ADR 0014,
@@ -290,7 +293,8 @@ there.
 │   ├── language.ts      The languages a page is written in
 │   ├── pins.ts, rgb.ts  The GPIO a Pico 2 W breaks out, and an RGB LED's colours
 │   ├── boards.ts        The board a circuit starts from, as the checks and the page ask it: its
-│   │                    header, its power and its GPIO (ADR 0075)
+│   │                    header, its power and its GPIO, the Pico's and the Zero's (ADR 0073,
+│   │                    ADR 0075)
 │   ├── transistors.ts   The transistors ratsnest knows, by model: each one's type and legs (ADR 0039)
 │   ├── diodes.ts        The diodes ratsnest knows, by model: each one's case, and what it is sold as
 │   │                    (ADR 0039, ADR 0049)
@@ -486,8 +490,13 @@ does not pay for it again.
   part as on a half-size one (ADR 0069), and `tagOf` asked on its own, as a test does, keeps a value
   tag off a Pico that a circuit with a supply does not have (ADR 0032), so the tag it gives can
   differ from the one drawn. The test of where a tag always was leaves the supply's test circuits
-  out for that reason, and the test that every tag has a place asks a supply's layout through
-  `crowdingProblems`, with no Pico, as the drawing does.
+  out for that reason, and the Zero's too, whose jumpers a tag keeps off only in a drawing, and the
+  test that every tag has a place asks a supply's layout through `crowdingProblems`, with no Pico,
+  as the drawing does.
+- **`5V` is a pin's name on a Zero, and the check on values reads it as a voltage.** `VALUE` in
+  `src/fields.ts` refused the Zero motion light's every mention of its 5V pin, as it would `5 V`;
+  `writingProblems` lets `5V` through on a Zero alone, where the board prints it. A board with
+  another such name brings it there.
 - **GitHub Actions runs Node for ratsnest, though ratsnest runs none.** A `uses:` step is a
   JavaScript action, run on the runner's own Node.js at the version its `action.yml` names, so the
   0.2.0 release warned about `upload-artifact@v4` and `download-artifact@v4`, which named Node.js 20

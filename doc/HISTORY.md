@@ -1086,3 +1086,13 @@ in both themes, 832 files, came out byte for byte the same.
   there is. The proof was a hash of every example's page and drawing at all four inputs, taken before
   the first change and compared after the last: 832 files, all the same. The drawing still draws the
   Pico from its own header table, since where a board lies and how it looks are the drawing's.
+- 2026-12-08: M31, the Zero built. Its header lined up with the breadboard by luck worth keeping:
+  centred under a half-size board, pin pair 1 and 2 stands exactly under column 6 and each pair after
+  under the next column, so a jumper into its own column runs straight up, and the examples use that.
+  Three things the Pico had hidden came out. A jumper has one leg, and the wiring check's shape rule
+  read two from every part it did not know; it now has its own case. The check on values in a circuit's
+  words refused `5V`, which on a Zero is a pin's name, as `3V3` is; it is let through on a Zero alone.
+  And a motion sensor's 5 V, brought across the channel by a red wire, made the legend say the + rail
+  had 3V3: on a Zero the legend now asks whether power reaches a rail. Every one of the 832 earlier
+  pages and drawings came out the same, and the two examples' 64 are new. The release and the owner's
+  circuits are what is left.

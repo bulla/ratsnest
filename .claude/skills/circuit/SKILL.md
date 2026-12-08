@@ -52,11 +52,12 @@ anything else. Never edit `ratsnest.json`, or the type in `.ratsnest/`, by hand.
 
 - **One circuit, one file**, in `circuits/<name>.ts` (`examples/<name>.ts` in ratsnest). It holds
   what its breadboard is set up with (its `setup`, right after its format: a Pico, or a supply in
-  its place), what the circuit is (its name, a sentence saying what it does, its credit, and what is
+  its place, or a Raspberry Pi Zero 2 W below it), what the circuit is (its name, a sentence saying what it does, its credit, and what is
   on each pin, if it is on a Pico), where its parts go (the steps, each placing parts
   in holes such as `a21` or `top-19`), and its `test`: what the reader does in the last step, and
   what a working circuit then does. A circuit on a Pico also has its MicroPython `script`, and its
-  `test` says what the script does (ADR 0036).
+  `test` says what the script does (ADR 0036); a circuit on a Zero has a Python 3 `script` using
+  `gpiozero` (ADR 0074).
 - **The file only declares.** `import type` lines and one `export default { … } satisfies Circuit`,
   the type imported from `ratsnest`. Every value is a string, a number, `true` or `false`, or an
   array or object of those, and a template string has no `${}`. No function, call, variable, spread,
@@ -72,13 +73,13 @@ anything else. Never edit `ratsnest.json`, or the type in `.ratsnest/`, by hand.
   record.
 - **Never edit a generated page.** Change the circuit, or ratsnest, and generate it again.
 
-## A Pico, or a supply in its place (ADR 0032, ADR 0033, ADR 0034, ADR 0037)
+## A Pico, a supply in its place, or a Zero (ADR 0032, ADR 0033, ADR 0034, ADR 0037, ADR 0071)
 
-A circuit is on a Pico, or has a supply on one pair of rails instead, and its `setup` says which,
-right after its format. Every circuit has one, and `rnest check` reads nothing else in a file
-without it. **When adding a circuit and the request does not say which, ask first**: with a Pico, or
-powered by a supply? For a supply, ask then which voltage, suggesting 4.5 V, and which rails,
-suggesting the bottom ones.
+A circuit is on a Pico, has a supply on one pair of rails instead, or is on a Raspberry Pi Zero 2 W
+beside the board, and its `setup` says which, right after its format. Every circuit has one, and
+`rnest check` reads nothing else in a file without it. **When adding a circuit and the request does
+not say which, ask first**: with a Pico, with a Zero, or powered by a supply? For a supply, ask then
+which voltage, suggesting 4.5 V, and which rails, suggesting the bottom ones.
 
 ```ts
   setup: { kind: "pico" },
@@ -86,6 +87,10 @@ suggesting the bottom ones.
 
 ```ts
   setup: { kind: "supply", volts: 4.5, rails: "bottom" },
+```
+
+```ts
+  setup: { kind: "zero" },
 ```
 
 A circuit on a Pico names nothing else in its `setup`: the engine puts the Pico across the middle
@@ -122,6 +127,37 @@ A circuit with a supply:
   two lights or latch one of them, an active buzzer beside a flasher's light, diodes on lights' ways,
   a Schottky diode by which a latch stops a flasher, and slide switches lighting one light or
   another** (below).
+
+A circuit on a Zero (ADR 0071 to ADR 0076):
+
+- **declares `setup: { kind: "zero" }`**, and names nothing else in it: the engine lays the Zero past
+  the board's bottom edge, its header towards it, pin 1 at its left-hand end at 0°, on a half-size
+  breadboard. Its page's first step says so, and its last says to run the script over SSH;
+- **reaches the board by jumpers, one from each header pin it uses to a hole**, power and ground
+  included, each placed in a step as any part is. A jumper names the header's pin by its number, 1
+  to 40, and has no `role`: its colour is its pin's.
+
+  ```ts
+  { kind: "jumper", pin: 11, to: "j11" },
+  { kind: "jumper", pin: 6, to: "bottom-7" },
+  ```
+
+  Pin pair 1 and 2 stands under column 6, 3 and 4 under column 7, and so on to 39 and 40 under
+  column 25: a jumper into its own column runs straight up, so prefer that. Pins 1 and 17 are 3V3,
+  2 and 4 are 5V, and 6, 9, 14, 20, 25, 30, 34 and 39 are ground. A jumper never goes to pin 27 or
+  28, GPIO 0 and 1, which a HAT's memory uses;
+- **names its lights', buttons' and buzzers' pins by their GPIO**, `{ kind: "gpio", gpio: 17 }`,
+  the number `gpiozero` takes, from 2 to 27, and the wiring check joins each to the jumper on its
+  header pin: GPIO17 is pin 11. A button is never on GPIO 2 or 3, which the Zero pulls up for I2C.
+  A step's words name a pin as the Zero does, `GPIO17`, and its 5V pin as `5V`;
+- **holds every part a Pico circuit may**, but the slide potentiometer, the light-dependent resistor
+  and the phototransistor, which need an analogue pin the Zero does not have, and the LCD, the
+  temperature sensor and the ring, which need a library. It has no `libraries`;
+- **has a Python 3 `script` using `gpiozero`**, `LED(17)`, `Button(27, pull_up=False)`, saved on the
+  Zero as the circuit's file's name in Python's spelling, `zero_push_button.py`, and its `test` ends
+  "Press Ctrl+C to end the script.";
+- **puts a part on jumpers, such as a motion sensor, past the top edge**, its holes in rows a to e,
+  each of the Zero's pins it needs brought across the channel by a wire.
 
 ## Capacitors, transistors, diodes, switches, potentiometers and sensors (ADR 0038 to ADR 0041, ADR 0043 to ADR 0047, ADR 0049 to ADR 0056, ADR 0066, ADR 0068, ADR 0070)
 
@@ -453,10 +489,21 @@ For a circuit with a supply, whose drawing has no Pico on it (ADR 0032):
   },
 ```
 
+For a circuit on a Zero, which ratsnest draws from the dimensions Raspberry Pi publishes, with no
+licence of theirs (ADR 0077):
+
+```ts
+  credit: {
+    en: "The Zero 2 W is drawn from the dimensions Raspberry Pi Ltd publishes for it. The rest comes from the drawing ratsnest makes of the Pico 2 W, adapting the Raspberry Pi Pico 2 W pinout, © Raspberry Pi Ltd, under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), and this drawing is shared under the same licence. Set in Nunito, under the SIL Open Font License 1.1.",
+    fr: "Le Zero 2 W est dessiné d’après les dimensions que Raspberry Pi Ltd en publie. Le reste vient du dessin que ratsnest fait du Pico 2 W, en adaptant le brochage du Raspberry Pi Pico 2 W, © Raspberry Pi Ltd, sous licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), et ce dessin est partagé sous la même licence. Composé en Nunito, sous la licence SIL Open Font 1.1.",
+    ru: "Zero 2 W нарисован по размерам, которые публикует Raspberry Pi Ltd. Остальное взято из рисунка Pico 2 W, который делает ratsnest, на основе распиновки Raspberry Pi Pico 2 W, © Raspberry Pi Ltd, по лицензии CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), и этот рисунок распространяется по той же лицензии. Шрифт Nunito, по лицензии SIL Open Font License 1.1.",
+  },
+```
+
 ## Its languages (ADR 0010, ADR 0011)
 
 - **Every text a reader sees is an object keyed by language**: its name, its sentence, its credit if
-  it has one, its parts' names, each step's title and note, its `test`, and its `script` on a Pico.
+  it has one, its parts' names, each step's title and note, its `test`, and its `script` on a Pico or a Zero.
   `en`, `fr` and `ru` are the engine's languages, and a circuit needs one at least.
 - **A circuit's languages are the languages of its name**, and every other text has exactly those.
   Adding a language to a circuit means writing every one of its texts in it.

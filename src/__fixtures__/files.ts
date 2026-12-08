@@ -1,4 +1,4 @@
-import type { Circuit, PicoCircuit, SupplyCircuit, Text } from "../format";
+import type { Circuit, PicoCircuit, SupplyCircuit, Text, ZeroCircuit } from "../format";
 import type { Fixture } from "./circuits";
 
 /**
@@ -76,9 +76,20 @@ export function supplyFileOf(fixture: Fixture): SupplyCircuit {
   };
 }
 
-/** Any test circuit in the circuit format, on a Pico or with a supply. */
+/** A test circuit on a Zero in the circuit format (ADR 0071), every text in English. */
+export function zeroFileOf(fixture: Fixture): ZeroCircuit {
+  if (!fixture.circuit.zero) throw new Error(`${fixture.circuit.name} is not on a Zero`);
+  const { setup: _, libraries: __, ...rest } = fileOf(fixture);
+  return { ...rest, setup: { kind: "zero" } };
+}
+
+/** Any test circuit in the circuit format, on a Pico, with a supply or on a Zero. */
 export const circuitFileOf = (fixture: Fixture): Circuit =>
-  fixture.circuit.supply ? supplyFileOf(fixture) : fileOf(fixture);
+  fixture.circuit.supply
+    ? supplyFileOf(fixture)
+    : fixture.circuit.zero
+      ? zeroFileOf(fixture)
+      : fileOf(fixture);
 
 /** A circuit file's source declaring a value, written out as JSON, which TypeScript reads too. */
 export const sourceOf = (data: unknown): string =>

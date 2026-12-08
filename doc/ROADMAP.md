@@ -39,7 +39,9 @@ each part's label past the end nearer to it on a board with a supply (ADR 0067),
 a buzzer, an active buzzer beside a flasher's light, the second from that video, M27 (ADR 0068), and
 the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway, M28 (ADR 0069),
 and the Schottky diode, by which the latch stops the flasher beside it on that board, M29 (ADR 0070).
-M26 to M29 are released together in 0.2.2.
+M26 to M29 are released together in 0.2.2. The board model, every rule asking a board for its power
+and pins, is M30, and the Raspberry Pi Zero 2 W, a second board below the breadboard, joined to it by
+jumpers and tested over SSH, M31 (ADR 0071 to ADR 0077), built and waiting on 0.2.3.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
@@ -66,22 +68,22 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
 
 ### M31: the Raspberry Pi Zero 2 W
 
-- [ ] `ZeroSetup`, `ZeroCircuit` and the `jumper` part in the format, and their field checks: the
+- [x] `ZeroSetup`, `ZeroCircuit` and the `jumper` part in the format, and their field checks: the
       header pin's number, the BCM GPIO a light or a button names, and the parts a Zero refuses
       (ADR 0071, ADR 0073, ADR 0075)
-- [ ] The Zero's header as a table, and the wiring check's Zero: its jumpers joined to its lights and
+- [x] The Zero's header as a table, and the wiring check's Zero: its jumpers joined to its lights and
       buttons, GPIO 0 and 1 refused, no button on GPIO 2 or 3, and 5V only where VBUS may go
       (ADR 0073)
-- [ ] The Zero drawn from Raspberry Pi's published measurements, past the bottom edge, its used pins
+- [x] The Zero drawn from Raspberry Pi's published measurements, past the bottom edge, its used pins
       named, its jumpers coloured by their pin, and `ATTRIBUTION.md` saying so (ADR 0072, ADR 0077)
-- [ ] The Zero's page in English, French and Russian: its first step, the drawing's introduction,
+- [x] The Zero's page in English, French and Russian: its first step, the drawing's introduction,
       its parts list's lines, the shutdown note and "Test it over SSH" (ADR 0074, ADR 0076)
-- [ ] A Zero test circuit for each rule a Zero circuit can meet (ADR 0075)
-- [ ] The `circuit` skill: a third setup to ask for, the Zero's default credit, and `gpiozero` for
+- [x] A Zero test circuit for each rule a Zero circuit can meet (ADR 0075)
+- [x] The `circuit` skill: a third setup to ask for, the Zero's default credit, and `gpiozero` for
       each part (ADR 0074, ADR 0077)
-- [ ] `examples/zero-push-button.ts`, then the motion light on a Zero, its sensor past the top edge
+- [x] `examples/zero-push-button.ts`, then the motion light on a Zero, its sensor past the top edge
       (ADR 0071, ADR 0072)
-- [ ] Release 0.2.2, then both circuits in `rnest-circuits`
+- [ ] Release 0.2.3, then both circuits in `rnest-circuits`
 
 ### M11: done, and 1.0.0
 
@@ -91,6 +93,12 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
       (ADR 0021)
 
 ## Open points
+
+- **The Zero's drawing and pages** (ADR 0072, ADR 0076, ADR 0077): the owner, who has a Zero 2 W,
+  looks at `examples/zero-push-button.ts` and `examples/zero-motion-light.ts` at every turn, and
+  checks the board, its header's pin 1 by the microSD slot, and the page's steps against the real
+  thing. The RGB LED is not refused on a Zero, as ADR 0075 lists it, though `gpiozero` cannot drive
+  one alone: the first Zero circuit with one needs a library, and the record ADR 0074 asks for.
 
 - **The slide potentiometer's legs** (ADR 0053): taken from the drawing in a tutorial the owner
   chose, two at one end two holes apart and one 17 rows along, since no slide potentiometer was

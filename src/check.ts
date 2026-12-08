@@ -60,7 +60,7 @@ export function checkSource(source: string, file: string): Checked {
         parts,
         orientation,
         PAGE_WORDS[each].ohms,
-        !isSupplied(circuit),
+        circuit.setup.kind === "pico",
         isSupplied(circuit) ? (circuit.setup.breadboard ?? "half") : "half",
       )) {
         const key = `${orientation}°|${problem}`;

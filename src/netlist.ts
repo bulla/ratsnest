@@ -236,12 +236,17 @@ function wireUp(
   const nets = new Nets();
   if (board) {
     for (const pin of board.header) {
-      nets.join(pinNode(pin), stripOf(holeOfPin(pin.number)));
+      // A Pico's pins are in the board's holes; a Zero's reach it only by the jumpers below.
+      if (board.kind === "pico") nets.join(pinNode(pin), stripOf(holeOfPin(pin.number)));
       if (pin.kind === "ground") nets.join(pinNode(pin), "ground");
+      // A Zero's two 3V3 pins are one supply, and its two 5V pins another (ADR 0073).
+      const same = board.header.find((each) => each.label === pin.label);
+      if (pin.kind === "power" && same) nets.join(pinNode(pin), pinNode(same));
     }
   }
   for (const part of parts) {
     if (part.kind === "wire") nets.join(stripOf(part.from), stripOf(part.to));
+    if (part.kind === "jumper") nets.join(`pin ${part.pin}`, stripOf(part.to));
     if (part.kind === "button") {
       const [left, right] = part.columns;
       const [first, second] = rowsOf(part);
@@ -282,6 +287,8 @@ function describe(part: Part, circuit: ShownCircuit): string {
   switch (part.kind) {
     case "wire":
       return `the ${WIRE_COLOUR[part.role]} wire from ${part.from} to ${part.to}`;
+    case "jumper":
+      return `the jumper from pin ${part.pin} to ${part.to}`;
     case "resistor":
       return `the ${formatOhms(part.ohms)} resistor from ${part.from} to ${part.to}`;
     case "led":
@@ -452,6 +459,9 @@ function shapeProblems(part: Part, name: string): string[] {
       const inOrder = columns.every((column, i) => column === (columns[0] ?? 0) + i * step);
       return along && inOrder ? [] : [`${name} needs its four legs side by side in one row`];
     }
+    case "jumper":
+      // One end on the Zero's pin and one in its hole, and nothing to say of their shape (ADR 0073).
+      return isOnSecondBoard(part.to) ? [`${name} goes to the second breadboard`] : [];
     case "pir":
     case "lcd": {
       // On jumpers, its holes can be anywhere on one side of the channel, past whose edge it lies,
@@ -541,7 +551,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       continue;
     }
     for (const hole of legs) {
-      if (!supply && isUnderPico(hole))
+      if (!supply && !circuit.zero && isUnderPico(hole))
         problems.push(`${name} has a leg in ${hole}, under the Pico`);
       const already = taken.get(hole);
       if (already) problems.push(`${name} and ${already} both have a leg in ${hole}`);
@@ -610,16 +620,36 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
   const gpioNet = (gpio: number, what: string): string | undefined => {
     const pin = pinOfGpio(board, gpio);
     if (!pin)
-      problems.push(`${what} is on ${board.gpioName(gpio)}, which the Pico does not break out`);
+      problems.push(
+        `${what} is on ${board.gpioName(gpio)}, which the ${board.name} does not break out`,
+      );
     return pin ? nets.find(pinNode(pin)) : undefined;
   };
+
+  // On a Zero, a part's GPIO reaches the board only by the jumper from its header pin, which the
+  // circuit names by number (ADR 0073): one on another pin is refused, naming the pin it should be.
+  if (circuit.zero) {
+    const named = [
+      ...circuit.leds.map((led) => ({ name: `the ${led.name}`, pin: led.pin })),
+      ...circuit.buttons.map((button) => ({ name: button.name, pin: button.pin })),
+      ...circuit.buzzers.map((buzzer) => ({ name: `the ${buzzer.name}`, pin: buzzer.pin })),
+    ];
+    for (const { name, pin } of named) {
+      const header = pin ? pinOfGpio(board, pin.gpio) : undefined;
+      if (pin && header && !parts.some((p) => p.kind === "jumper" && p.pin === header.number)) {
+        problems.push(
+          `${name} is on ${board.gpioName(pin.gpio)}, which is pin ${header.number}, and no jumper comes from pin ${header.number}`,
+        );
+      }
+    }
+  }
 
   // How many things are plugged into each net: a leg, or a Pico pin.
   const terminals = new Map<string, number>();
   const count = (node: string) => terminals.set(node, (terminals.get(node) ?? 0) + 1);
   for (const pin of board.header) count(nets.find(pinNode(pin)));
   for (const part of parts) {
-    if (part.kind === "wire") continue;
+    if (part.kind === "wire" || part.kind === "jumper") continue;
     const holes = part.kind === "button" ? sidesOf(part) : legsOf(part);
     for (const hole of holes) count(net(hole));
   }
@@ -1017,6 +1047,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
         ? "ground"
         : pinsIn(node)
             .map((pin) => pin.label)
+            .filter((label, index, all) => all.indexOf(label) === index)
             .join(" and ") || "nothing";
     if (net(sensor.power) !== vbus) {
       problems.push(
@@ -1052,6 +1083,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
         ? "ground"
         : pinsIn(node)
             .map((pin) => pin.label)
+            .filter((label, index, all) => all.indexOf(label) === index)
             .join(" and ") || "nothing";
     const gpios: Partial<Record<"SDA" | "SCL", number>> = {};
     for (const [leg, role] of [
@@ -1107,6 +1139,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
         ? "ground"
         : pinsIn(node)
             .map((pin) => pin.label)
+            .filter((label, index, all) => all.indexOf(label) === index)
             .join(" and ") || "nothing";
     if (net(screen.power) !== vbus) {
       problems.push(
@@ -1129,6 +1162,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
         ? "ground"
         : pinsIn(node)
             .map((pin) => pin.label)
+            .filter((label, index, all) => all.indexOf(label) === index)
             .join(" and ") || "nothing";
     if (net(sensor.power) !== power) {
       problems.push(
@@ -1305,9 +1339,13 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
       if (seen.has(node)) continue;
       seen.add(node);
       const pins = board.header.filter((p) => state.find(pinNode(p)) === node);
-      const others = pins.filter((p) => p.kind !== "ground");
+      // A pin's name once, since a Zero's 3V3 and 5V are each on two pins, one supply each.
+      const others = pins.filter(
+        (p, index) =>
+          p.kind !== "ground" && pins.findIndex((each) => each.label === p.label) === index,
+      );
       const names = others.map((p) => p.label).join(" and ");
-      if (others.length > 0 && pins.length > others.length) {
+      if (others.length > 0 && pins.some((p) => p.kind === "ground")) {
         found.push(`${names} ${others.length > 1 ? "are" : "is"} joined to ground`);
       } else if (!pressed && others.length > 1) {
         found.push(`${names} are joined`);
@@ -1349,7 +1387,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
 
   // Nothing left with a leg in a net of its own, but an RGB LED's data out, which is meant to.
   for (const part of parts) {
-    if (part.kind === "wire") continue;
+    if (part.kind === "wire" || part.kind === "jumper") continue;
     const holes =
       part.kind === "button"
         ? sidesOf(part)

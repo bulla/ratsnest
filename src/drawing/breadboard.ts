@@ -276,6 +276,11 @@ export type Part =
        */
       readonly arch?: true;
     }
+  /**
+   * A female-to-male jumper from a Zero 2 W's header pin, by its number, to a hole (ADR 0073): the
+   * Zero lies beside the board, so this is the only leg it has in a hole.
+   */
+  | { readonly kind: "jumper"; readonly pin: number; readonly to: Hole }
   | { readonly kind: "resistor"; readonly ohms: number; readonly from: Hole; readonly to: Hole }
   /** A 5 mm LED, standing up. `led` is the light's id in its circuit. */
   | { readonly kind: "led"; readonly led: string; readonly anode: Hole; readonly cathode: Hole }
@@ -552,6 +557,8 @@ export function legsOf(part: Part): readonly Hole[] {
       return [part.power, part.data, part.ground, part.clock];
     case "lightDependentResistor":
       return [part.from, part.to];
+    case "jumper":
+      return [part.to];
     case "phototransistor":
       return [part.collector, part.emitter];
   }

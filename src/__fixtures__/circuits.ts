@@ -1,11 +1,14 @@
 import type { Layout, ShownCircuit } from "../circuit";
-import { SKILL_CREDIT, SKILL_SUPPLY_CREDIT } from "./credit";
+import { SKILL_CREDIT, SKILL_SUPPLY_CREDIT, SKILL_ZERO_CREDIT } from "./credit";
 
 /** The test circuits' credit: ratsnest's, as the `circuit` skill gives it (ADR 0035). */
 export const CREDIT = SKILL_CREDIT.en;
 
 /** The credit of a test circuit with a supply, which has no Pico to begin with. */
 export const SUPPLY_CREDIT = SKILL_SUPPLY_CREDIT.en;
+
+/** The credit of a test circuit on a Zero, which ratsnest draws itself (ADR 0077). */
+export const ZERO_CREDIT = SKILL_ZERO_CREDIT.en;
 
 /**
  * The engine's own circuits, for its tests to build on and break on purpose. Seven are copies of
@@ -28,7 +31,8 @@ export const SUPPLY_CREDIT = SKILL_SUPPLY_CREDIT.en;
  * that two transistors flash, with an active buzzer beside one, which beeps as it lights (ADR 0068),
  * two flashing on the right half of a full-size breadboard (ADR 0069), and last, a latch and a
  * flasher with a buzzer side by side on one, the latch stopping the flasher through a Schottky
- * diode (ADR 0070).
+ * diode (ADR 0070). After them, on a Raspberry Pi Zero 2 W below the board, a light and a button,
+ * and a motion sensor past the top edge and a light (ADR 0071 to ADR 0076).
  */
 export const FIXTURE_IDS = [
   "two-lights",
@@ -58,6 +62,8 @@ export const FIXTURE_IDS = [
   "two-lights-flashing-with-a-buzzer",
   "two-lights-flashing-on-a-full-size-board",
   "flashing-stopped-by-a-latch",
+  "light-and-button-on-a-zero",
+  "motion-sensor-and-light-on-a-zero",
 ] as const;
 
 export type FixtureId = (typeof FIXTURE_IDS)[number];
@@ -1613,6 +1619,99 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         },
       ],
       test: "Press BTN2: the yellow LED lights and the flasher stops, silent. Press BTN1: the blue LED lights, and the green LED and the white one flash in turn, the buzzer beeping with the green one.",
+    },
+  },
+  "light-and-button-on-a-zero": {
+    circuit: {
+      name: "A light and a button on a Zero",
+      description:
+        "A Zero below the board, a red light, and a push button pulled down so its pin reads low until it is held.",
+      credit: ZERO_CREDIT,
+      zero: true,
+      leds: [{ id: "red", name: "red LED", pin: { kind: "gpio", gpio: 25 }, colour: "red" }],
+      buttons: [{ id: "button", name: "BTN1", pin: { kind: "gpio", gpio: 27 }, colour: "red" }],
+      buzzers: [],
+    },
+    layout: {
+      steps: [
+        {
+          title: "Connect the bottom − rail to ground",
+          parts: [{ kind: "jumper", pin: 20, to: "bottom-15" }],
+        },
+        {
+          title: "BTN1 on GPIO27",
+          parts: [
+            { kind: "jumper", pin: 13, to: "j12" },
+            { kind: "button", button: "button", columns: [12, 14] },
+            { kind: "jumper", pin: 17, to: "j14" },
+          ],
+        },
+        {
+          title: "Hold GPIO27 low with a resistor",
+          parts: [
+            { kind: "resistor", ohms: 4700, from: "h12", to: "h8" },
+            { kind: "wire", from: "j8", to: "bottom-8", role: "ground" },
+          ],
+        },
+        {
+          title: "Red LED on GPIO25",
+          parts: [
+            { kind: "jumper", pin: 22, to: "j16" },
+            { kind: "resistor", ohms: 330, from: "i16", to: "i21" },
+            { kind: "led", led: "red", anode: "h21", cathode: "h22" },
+            { kind: "wire", from: "j22", to: "bottom-22", role: "ground" },
+          ],
+        },
+      ],
+      script:
+        "from gpiozero import LED, Button\nfrom signal import pause\n\nred_led = LED(25)\nbtn1 = Button(27, pull_up=False)\n\nbtn1.when_pressed = red_led.on\nbtn1.when_released = red_led.off\n\npause()",
+      test: "Hold the button down and the red LED lights. Let go and it goes out. Press Ctrl+C to end the script.",
+    },
+  },
+  "motion-sensor-and-light-on-a-zero": {
+    circuit: {
+      name: "A motion sensor and a light on a Zero",
+      description:
+        "A PIR motion sensor past the top edge, powered from the Zero's 5V and read on GPIO22, and a red light on GPIO25.",
+      credit: ZERO_CREDIT,
+      zero: true,
+      leds: [{ id: "red", name: "red LED", pin: { kind: "gpio", gpio: 25 }, colour: "red" }],
+      buttons: [],
+      buzzers: [],
+    },
+    layout: {
+      steps: [
+        {
+          title: "Bring 5V, ground and GPIO22 across the channel",
+          parts: [
+            { kind: "jumper", pin: 4, to: "j7" },
+            { kind: "wire", from: "g7", to: "d7", role: "power" },
+            { kind: "jumper", pin: 9, to: "j10" },
+            { kind: "wire", from: "g10", to: "d10", role: "ground" },
+            { kind: "jumper", pin: 15, to: "j13" },
+            { kind: "wire", from: "g13", to: "d13", role: "signal" },
+          ],
+        },
+        {
+          title: "Motion sensor on GPIO22",
+          parts: [
+            { kind: "pir", name: "motion sensor", power: "a7", output: "a13", ground: "a10" },
+          ],
+        },
+        {
+          title: "Red LED on GPIO25",
+          parts: [
+            { kind: "jumper", pin: 20, to: "bottom-15" },
+            { kind: "jumper", pin: 22, to: "j16" },
+            { kind: "resistor", ohms: 330, from: "i16", to: "i21" },
+            { kind: "led", led: "red", anode: "h21", cathode: "h22" },
+            { kind: "wire", from: "j22", to: "bottom-22", role: "ground" },
+          ],
+        },
+      ],
+      script:
+        "from gpiozero import LED, MotionSensor\nfrom time import sleep\n\nred_led = LED(25)\nmotion_sensor = MotionSensor(22)\n\nwhile True:\n    motion_sensor.wait_for_motion()\n    red_led.on()\n    sleep(2)\n    red_led.off()\n    motion_sensor.wait_for_no_motion()",
+      test: "Wait a minute for the sensor to settle, then wave a hand over its dome: the red LED lights for two seconds. Press Ctrl+C to end the script.",
     },
   },
 };

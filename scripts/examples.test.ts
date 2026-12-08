@@ -2,9 +2,9 @@ import { afterAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SKILL_CREDIT, SKILL_SUPPLY_CREDIT } from "../src/__fixtures__/credit";
+import { SKILL_CREDIT, SKILL_SUPPLY_CREDIT, SKILL_ZERO_CREDIT } from "../src/__fixtures__/credit";
 import { checkFile } from "../src/check";
-import { isSupplied } from "../src/circuit";
+import { isOnZero, isSupplied } from "../src/circuit";
 import { main } from "../src/cli";
 import { languagesOf } from "../src/fields";
 import type { Circuit } from "../src/format";
@@ -31,8 +31,8 @@ const pages = mkdtempSync(join(tmpdir(), "ratsnest-examples-"));
 afterAll(() => rmSync(pages, { recursive: true, force: true }));
 
 describe("the examples", () => {
-  it("are scratchpi's seven circuits, eight with a supply in the Pico's place, two with a transistor on a Pico, one with a ceramic capacitor, one with a slide potentiometer, one with a DIP switch, one with a motion sensor, one with a bar graph, one with a screen, one with a temperature sensor and two with a light sensor (ADR 0032, ADR 0043 to ADR 0046, ADR 0049, ADR 0051 to ADR 0055, ADR 0058, ADR 0060, ADR 0063 to ADR 0066, ADR 0068, ADR 0070)", () => {
-    expect(EXAMPLES).toHaveLength(26);
+  it("are scratchpi's seven circuits, eight with a supply in the Pico's place, two with a transistor on a Pico, one with a ceramic capacitor, one with a slide potentiometer, one with a DIP switch, one with a motion sensor, one with a bar graph, one with a screen, one with a temperature sensor, two with a light sensor and two on a Zero (ADR 0032, ADR 0043 to ADR 0046, ADR 0049, ADR 0051 to ADR 0055, ADR 0058, ADR 0060, ADR 0063 to ADR 0066, ADR 0068, ADR 0070, ADR 0071)", () => {
+    expect(EXAMPLES).toHaveLength(28);
     expect(EXAMPLES.filter((name) => isSupplied(circuitOf(name)))).toEqual([
       "battery-button.ts",
       "capacitor-tester.ts",
@@ -43,6 +43,10 @@ describe("the examples", () => {
       "sr-latch.ts",
       "two-buttons-three-lights.ts",
     ]);
+    expect(EXAMPLES.filter((name) => isOnZero(circuitOf(name)))).toEqual([
+      "zero-motion-light.ts",
+      "zero-push-button.ts",
+    ]);
   });
 
   it("pass `ratsnest check`, as anyone's circuits do", () => {
@@ -51,7 +55,7 @@ describe("the examples", () => {
       out: (line) => said.push(line),
       err: (line) => said.push(line),
     });
-    expect(said).toEqual(["26 circuits checked: all well."]);
+    expect(said).toEqual(["28 circuits checked: all well."]);
     expect(status).toBe(0);
   });
 
@@ -59,7 +63,11 @@ describe("the examples", () => {
     "carry the credit the circuit skill gives their kind, in each language: %s",
     (name) => {
       const circuit = circuitOf(name);
-      const credit = isSupplied(circuit) ? SKILL_SUPPLY_CREDIT : SKILL_CREDIT;
+      const credit = isSupplied(circuit)
+        ? SKILL_SUPPLY_CREDIT
+        : isOnZero(circuit)
+          ? SKILL_ZERO_CREDIT
+          : SKILL_CREDIT;
       for (const language of languagesOf(circuit)) {
         expect(circuit.credit?.[language]).toBe(credit[language]);
       }

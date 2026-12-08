@@ -367,6 +367,31 @@ export interface PageWords {
   /** The notes that say the Pico's pin or its cable, said of the supply instead. */
   readonly supplyLedPolarity: string;
   readonly supplyUnplug: string;
+
+  /**
+   * A circuit on a Raspberry Pi Zero 2 W beside the board (ADR 0071, ADR 0076): where it lies, at the
+   * drawing's quarter turn, and its first step, its header towards the board and where pin 1 is.
+   */
+  readonly zeroIntro: (orientation: Orientation) => string;
+  readonly zeroTitle: (orientation: Orientation) => string;
+  readonly zeroBody: (orientation: Orientation) => string;
+  /** A jumper from one of its header's pins, by number and by name, to a hole (ADR 0073). */
+  readonly zeroJumper: (colour: string, pin: number, label: string, to: Place) => string;
+  /** The script's heading, and the last step: the script saved as `file`, run over SSH, then the test (ADR 0074). */
+  readonly zeroScript: string;
+  readonly zeroTestTitle: string;
+  readonly zeroTestBody: (file: string, test: string) => string;
+  /** The Zero, its card, `guide` being the link to Raspberry Pi's guide, and its power, in the Pico's place. */
+  readonly listZero: string;
+  readonly cardGuide: string;
+  readonly listCard: (guide: string) => string;
+  readonly listZeroSupply: string;
+  /** The female-to-male jumpers from its header to the board (ADR 0073). */
+  readonly listZeroJumpers: (count: number) => string;
+  /** That each switch of a DIP switch goes to a pin the Zero pulls up (ADR 0054). */
+  readonly zeroDipPullUp: string;
+  /** That the Zero is shut down, by `command`, before its wiring changes, where a Pico is unplugged. */
+  readonly zeroShutdown: (command: string) => string;
 }
 
 const ENGLISH_BANDS = [
@@ -420,6 +445,22 @@ const ENGLISH_SUPPLIES: Record<Supply["volts"], string> = {
   3.7: "A protected 3.7 V Li-Po cell, with a protection circuit, usually under yellow tape by its leads. Its plug needs an adapter to two pins. Charge it only with a Li-Po charger.",
   4.5: "Three AA batteries, in a holder with a red and a black lead.",
   5: "A USB charger and its cable, into a USB-C breakout board for breadboards, which brings + and − out on two pins.",
+};
+
+/** Where the Zero lies, at each quarter turn: below the board at 0° (ADR 0072), then round clockwise. */
+const ENGLISH_ZERO_SIDE: Record<Orientation, string> = {
+  0: "below",
+  90: "to the left of",
+  180: "above",
+  270: "to the right of",
+};
+
+/** Which end of the Zero's header pin 1 is at, at each quarter turn: the left at 0°. */
+const ENGLISH_PIN_ONE: Record<Orientation, string> = {
+  0: "on the left",
+  90: "at the top",
+  180: "on the right",
+  270: "at the bottom",
 };
 
 const ENGLISH_JUMPERS = { one: "jumper wire", other: "jumper wires" } as const;
@@ -678,6 +719,30 @@ export const ENGLISH_PAGE: PageWords = {
   supplyLedPolarity:
     "An LED's long leg is + and goes towards the + rail. One put in backwards stays dark, but it is not damaged: turn it round.",
   supplyUnplug: "Disconnect the supply while you change the wiring.",
+
+  zeroIntro: (orientation) =>
+    `A Raspberry Pi Zero 2 W ${ENGLISH_ZERO_SIDE[orientation]} the breadboard.`,
+  zeroTitle: (orientation) => `Lay the Zero ${ENGLISH_ZERO_SIDE[orientation]} the breadboard`,
+  zeroBody: (orientation) =>
+    `Components up, its header towards the breadboard. Pin 1 is the square pad at the header's end by the microSD slot, ${ENGLISH_PIN_ONE[orientation]}: the odd pins run along the row further from the breadboard, and the even ones along the Zero's edge.`,
+  zeroJumper: (colour, pin, label, to) =>
+    `A ${colour} jumper from pin ${pin}, ${label}, ${englishTo(to)}.`,
+  zeroScript: "Run it on the Zero",
+  zeroTestTitle: "Test it over SSH",
+  zeroTestBody: (file, test) =>
+    `Plug the power supply into PWR IN and wait for the Zero to start. Connect to it over SSH, save the script on this page as <code>${file}</code>, and run it with <code>python3 ${file}</code>. ${test}`,
+  listZero: "Raspberry Pi Zero 2 W, with its header soldered on. A Zero 2 WH comes with it.",
+  cardGuide: "Raspberry Pi's guide",
+  listCard: (guide) =>
+    `MicroSD card with Raspberry Pi OS on it, set up for SSH on your network: ${guide} shows how.`,
+  listZeroSupply:
+    "Power supply of 5 V and 2.5 A with a micro-USB plug, into the port marked PWR IN.",
+  listZeroJumpers: (count) =>
+    `Female-to-male ${plural("en", count, ENGLISH_JUMPERS)}, about 20 cm, from the Zero's header to the breadboard.`,
+  zeroDipPullUp:
+    "Each switch of a DIP switch joins its two legs while it is on. One leg goes to ground and the other to a pin of its own, which the script pulls up inside the Zero, so it reads 1 while its switch is off and 0 while it is on.",
+  zeroShutdown: (command) =>
+    `Shut the Zero down with ${command}, and unplug its power, while you change the wiring.`,
 };
 
 // --- French. ---
@@ -699,6 +764,14 @@ const FRENCH_SUPPLY_SIDE: Record<Orientation, string> = {
   90: "au-dessus",
   180: "à droite",
   270: "au-dessous",
+};
+
+/** Où est le Zero, à chaque quart de tour (ADR 0072). */
+const FRENCH_ZERO_SIDE: Record<Orientation, string> = {
+  0: "sous la plaque d’essai",
+  90: "à gauche de la plaque d’essai",
+  180: "au-dessus de la plaque d’essai",
+  270: "à droite de la plaque d’essai",
 };
 
 /** Ce qui donne chaque tension (ADR 0032). */
@@ -1040,6 +1113,36 @@ export const FRENCH_PAGE: PageWords = {
   listSupply: (volts) => FRENCH_SUPPLIES[volts],
   supplyLedPolarity: `La grande patte d’une LED est le + et va du côté du rail +. Une LED mise à l’envers reste éteinte, mais elle n’est pas abîmée${NNBSP}: retournez-la.`,
   supplyUnplug: "Débranchez l’alimentation pendant que vous changez le câblage.",
+
+  zeroIntro: (orientation) => `Un Raspberry Pi Zero 2 W ${FRENCH_ZERO_SIDE[orientation]}.`,
+  zeroTitle: (orientation) => `Posez le Zero ${FRENCH_ZERO_SIDE[orientation]}`,
+  zeroBody: (orientation) =>
+    `Composants vers le haut, son connecteur tourné vers la plaque. La broche 1 est la pastille carrée au bout du connecteur, côté fente microSD, ${FRENCH_USB[orientation]}${NNBSP}: les broches impaires suivent la rangée la plus éloignée de la plaque, et les paires le bord du Zero.`,
+  zeroJumper: (colour, pin, label, to) =>
+    `Un fil ${colour} de la broche ${pin}, ${label}, ${frenchTo(to)}.`,
+  zeroScript: "Lancez-le sur le Zero",
+  zeroTestTitle: "Testez-le par SSH",
+  zeroTestBody: (file, test) =>
+    `Branchez l’alimentation sur PWR IN et attendez que le Zero démarre. Connectez-vous-y par SSH, enregistrez le script de cette page sous le nom <code>${file}</code> et lancez-le avec <code>python3 ${file}</code>. ${test}`,
+  listZero: "Raspberry Pi Zero 2 W, avec son connecteur soudé. Un Zero 2 WH est livré avec.",
+  cardGuide: "le guide de Raspberry Pi",
+  listCard: (guide) =>
+    `Carte microSD avec Raspberry Pi OS, configuré pour SSH sur votre réseau${NNBSP}: ${guide} explique comment.`,
+  listZeroSupply:
+    "Alimentation de 5 V et 2,5 A à fiche micro-USB, branchée sur le port marqué PWR IN.",
+  listZeroJumpers: (count) => {
+    const more =
+      "Fils de connexion femelle-mâle, d’environ 20 cm, du connecteur du Zero à la plaque d’essai.";
+    return plural("fr", count, {
+      one: "Fil de connexion femelle-mâle, d’environ 20 cm, du connecteur du Zero à la plaque d’essai.",
+      many: more,
+      other: more,
+    });
+  },
+  zeroDipPullUp:
+    "Chaque interrupteur d’un interrupteur DIP relie ses deux pattes tant qu’il est en marche. Une patte va à la masse et l’autre à une broche à elle, que le script tire vers le haut à l’intérieur du Zero, si bien qu’elle lit 1 tant que son interrupteur est à l’arrêt et 0 tant qu’il est en marche.",
+  zeroShutdown: (command) =>
+    `Éteignez le Zero avec ${command}, et débranchez son alimentation, pendant que vous changez le câblage.`,
 };
 
 // --- Russian. ---
@@ -1103,6 +1206,14 @@ const RUSSIAN_USB_POINTS: Record<Orientation, string> = {
   90: "вверх",
   180: "вправо",
   270: "вниз",
+};
+
+/** Where the Zero lies, at each quarter turn (ADR 0072). */
+const RUSSIAN_ZERO_SIDE: Record<Orientation, string> = {
+  0: "под макетной платой",
+  90: "слева от макетной платы",
+  180: "над макетной платой",
+  270: "справа от макетной платы",
 };
 
 /** What gives each voltage (ADR 0032). */
@@ -1390,4 +1501,25 @@ export const RUSSIAN_PAGE: PageWords = {
   supplyLedPolarity:
     "Длинная ножка светодиода: это +, она идёт к шине +. Светодиод, вставленный наоборот, не горит, но и не портится: переверните его.",
   supplyUnplug: "Отключайте питание, пока меняете схему.",
+
+  zeroIntro: (orientation) => `Raspberry Pi Zero 2 W ${RUSSIAN_ZERO_SIDE[orientation]}.`,
+  zeroTitle: (orientation) => `Положите Zero ${RUSSIAN_ZERO_SIDE[orientation]}`,
+  zeroBody: (orientation) =>
+    `Деталями вверх, разъёмом к макетной плате. Вывод 1: квадратная площадка на конце разъёма со стороны слота microSD, ${RUSSIAN_USB[orientation]}. Нечётные выводы идут в ряду дальше от макетной платы, чётные вдоль края Zero.`,
+  zeroJumper: (colour, pin, label, to) =>
+    `${capitalised(colour)} перемычка от вывода ${pin}, ${label}, ${russianTo(to)}.`,
+  zeroScript: "Запуск на Zero",
+  zeroTestTitle: "Проверьте по SSH",
+  zeroTestBody: (file, test) =>
+    `Подключите питание к PWR IN и дождитесь, пока Zero загрузится. Подключитесь к нему по SSH, сохраните скрипт с этой страницы как <code>${file}</code> и запустите его командой <code>python3 ${file}</code>. ${test}`,
+  listZero: "Raspberry Pi Zero 2 W с припаянным разъёмом. Zero 2 WH продаётся уже с ним.",
+  cardGuide: "руководстве Raspberry Pi",
+  listCard: (guide) =>
+    `Карта microSD с Raspberry Pi OS, настроенной для SSH в вашей сети: как это сделать, описано в ${guide}.`,
+  listZeroSupply: "Блок питания 5 В, 2,5 А с разъёмом micro-USB, в порт с надписью PWR IN.",
+  listZeroJumpers: () => "Перемычка мама-папа, около 20 см, от разъёма Zero до макетной платы.",
+  zeroDipPullUp:
+    "Каждый переключатель DIP-переключателя соединяет свои две ножки, пока он включён. Одна ножка идёт на землю, другая на свой вывод, который скрипт подтягивает вверх внутри Zero, так что вывод читает 1, пока переключатель выключен, и 0, пока он включён.",
+  zeroShutdown: (command) =>
+    `Выключайте Zero командой ${command} и отключайте его питание, пока меняете схему.`,
 };

@@ -8,6 +8,7 @@ import type {
   RgbPin,
   SupplyCircuit,
   SupplySetup,
+  ZeroCircuit,
 } from "./format";
 
 /**
@@ -33,6 +34,9 @@ export const breadboardOf = (circuit: { readonly supply?: Supply }): BreadboardS
 /** Whether a circuit's board is set up with a supply in the Pico's place (ADR 0032, ADR 0037). */
 export const isSupplied = (circuit: Circuit): circuit is SupplyCircuit =>
   circuit.setup.kind === "supply";
+
+/** Whether a circuit starts from a Raspberry Pi Zero 2 W beside the board (ADR 0071). */
+export const isOnZero = (circuit: Circuit): circuit is ZeroCircuit => circuit.setup.kind === "zero";
 
 /**
  * The colours a light can be, every one of the format's. A closed set rather than any colour,
@@ -147,6 +151,8 @@ export interface ShownCircuit {
   readonly credit?: string;
   /** What powers a circuit with no Pico; a circuit on a Pico has none. */
   readonly supply?: Supply;
+  /** Whether it starts from a Raspberry Pi Zero 2 W beside the board, rather than a Pico (ADR 0071). */
+  readonly zero?: true;
   readonly leds: readonly Led[];
   readonly buttons: readonly Button[];
   readonly buzzers: readonly Buzzer[];
@@ -163,7 +169,10 @@ export interface LayoutStep {
 /** Where every part of a circuit goes on the breadboard, in the order it is put there. */
 export interface Layout {
   readonly steps: readonly LayoutStep[];
-  /** A MicroPython script for Thonny that exercises every part, on a Pico: a supply has none. */
+  /**
+   * The script that exercises every part: MicroPython for Thonny on a Pico, Python 3 with `gpiozero`
+   * on a Zero (ADR 0074). A supply has none.
+   */
   readonly script?: string;
   /** The libraries the script needs that the Pico does not carry (ADR 0062). */
   readonly libraries?: readonly Library[];

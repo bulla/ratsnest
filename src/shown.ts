@@ -1,4 +1,4 @@
-import { isSupplied, type Layout, type Led, type ShownCircuit } from "./circuit";
+import { isOnZero, isSupplied, type Layout, type Led, type ShownCircuit } from "./circuit";
 import type { Circuit, Language, Text } from "./format";
 
 /**
@@ -50,6 +50,13 @@ export function shownIn(
         buzzers: (circuit.buzzers ?? []).map(named),
       },
       layout: { steps, test: say(circuit.test) },
+    };
+  }
+  if (isOnZero(circuit)) {
+    // A Zero lies beside the board, its script Python 3, and its circuit names no library (ADR 0074).
+    return {
+      circuit: { ...shown, zero: true, buzzers: (circuit.buzzers ?? []).map(named) },
+      layout: { steps, script: say(circuit.script), test: say(circuit.test) },
     };
   }
   return {
