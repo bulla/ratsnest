@@ -41,7 +41,7 @@ on a supply (M26), and the flasher with a buzzer, an active buzzer beeping besid
 and the Schottky diode, by which the latch beside a flasher on that board stops it (M29), M26 to M29
 released together in 0.2.2. The checks ask a board model for its power and pins, every page the same
 (M30), and the Raspberry Pi Zero 2 W is a second board, below the breadboard, joined by jumpers and
-tested over SSH (M31).
+tested over SSH (M31), M30 and M31 released together in 0.2.3.
 M6 waits on the owner, for a reader of Russian; the roadmap's Open points say what it needs, in
 [`doc/ROADMAP.md`](doc/ROADMAP.md).
 

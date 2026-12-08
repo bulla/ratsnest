@@ -607,6 +607,30 @@ in both themes, 832 files, came out byte for byte the same.
 - [x] A test that the wiring and field checks name no board's power, 5 V or GPIO themselves
 - [x] Every example's page and drawing, at every input, hashed before and after: the same
 
+### M31: the Raspberry Pi Zero 2 W
+
+M31 is done: a circuit may start from a Raspberry Pi Zero 2 W, `setup: { kind: "zero" }`, laid past
+the breadboard's bottom edge and joined to it by jumpers, each from a header pin by its number, and
+its page ends by running a `gpiozero` script over SSH (ADR 0071 to ADR 0077). Two examples show it,
+the push button and the motion light, and 0.2.3 released it, on M30's board model.
+
+- [x] `ZeroSetup`, `ZeroCircuit` and the `jumper` part in the format, and their field checks: the
+      header pin's number, the BCM GPIO a light or a button names, and the parts a Zero refuses
+      (ADR 0071, ADR 0073, ADR 0075)
+- [x] The Zero's header as a table, and the wiring check's Zero: its jumpers joined to its lights and
+      buttons, GPIO 0 and 1 refused, no button on GPIO 2 or 3, and 5V only where VBUS may go
+      (ADR 0073)
+- [x] The Zero drawn from Raspberry Pi's published measurements, past the bottom edge, its used pins
+      named, its jumpers coloured by their pin, and `ATTRIBUTION.md` saying so (ADR 0072, ADR 0077)
+- [x] The Zero's page in English, French and Russian: its first step, the drawing's introduction,
+      its parts list's lines, the shutdown note and "Test it over SSH" (ADR 0074, ADR 0076)
+- [x] A Zero test circuit for each rule a Zero circuit can meet (ADR 0075)
+- [x] The `circuit` skill: a third setup to ask for, the Zero's default credit, and `gpiozero` for
+      each part (ADR 0074, ADR 0077)
+- [x] `examples/zero-push-button.ts`, then the motion light on a Zero, its sensor past the top edge
+      (ADR 0071, ADR 0072)
+- [x] Release 0.2.3, then both circuits in `rnest-circuits`, its pull request #19
+
 ## Log
 
 - 2026-11-20: Repo created, empty. `CLAUDE.md`, the roadmap, this file, the records' practice and
@@ -1096,3 +1120,8 @@ in both themes, 832 files, came out byte for byte the same.
   had 3V3: on a Zero the legend now asks whether power reaches a rail. Every one of the 832 earlier
   pages and drawings came out the same, and the two examples' 64 are new. The release and the owner's
   circuits are what is left.
+- 2026-12-08: 0.2.3 released, the Zero's additions computed as a patch. The changelog check had
+  failed M31's pull request first: merging `develop`, which had just released 0.2.2, carried the
+  Zero's line under 0.2.2 with the rest of _Unreleased_, and it was moved back. Pushing the tag was
+  refused, as 0.2.2's had been, so both tags wait for the owner, under Open points, and
+  `rnest-circuits` took its two Zero circuits with an executable built from the release commit.
