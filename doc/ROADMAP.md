@@ -41,7 +41,8 @@ the full-size breadboard, a supply's circuit on 63 columns, its rails split half
 and the Schottky diode, by which the latch stops the flasher beside it on that board, M29 (ADR 0070).
 M26 to M29 are released together in 0.2.2. The board model, every rule asking a board for its power
 and pins, is M30, and the Raspberry Pi Zero 2 W, a second board below the breadboard, joined to it by
-jumpers and tested over SSH, M31 (ADR 0071 to ADR 0077), built and waiting on 0.2.3.
+jumpers and tested over SSH, M31 (ADR 0071 to ADR 0077), released together in 0.2.3, whose
+tag waits for the owner with 0.2.2's.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
@@ -66,25 +67,6 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
 - [ ] The engine's Russian table read by the owner's friend, who reads Russian, before it ships
       (ADR 0010, ADR 0011)
 
-### M31: the Raspberry Pi Zero 2 W
-
-- [x] `ZeroSetup`, `ZeroCircuit` and the `jumper` part in the format, and their field checks: the
-      header pin's number, the BCM GPIO a light or a button names, and the parts a Zero refuses
-      (ADR 0071, ADR 0073, ADR 0075)
-- [x] The Zero's header as a table, and the wiring check's Zero: its jumpers joined to its lights and
-      buttons, GPIO 0 and 1 refused, no button on GPIO 2 or 3, and 5V only where VBUS may go
-      (ADR 0073)
-- [x] The Zero drawn from Raspberry Pi's published measurements, past the bottom edge, its used pins
-      named, its jumpers coloured by their pin, and `ATTRIBUTION.md` saying so (ADR 0072, ADR 0077)
-- [x] The Zero's page in English, French and Russian: its first step, the drawing's introduction,
-      its parts list's lines, the shutdown note and "Test it over SSH" (ADR 0074, ADR 0076)
-- [x] A Zero test circuit for each rule a Zero circuit can meet (ADR 0075)
-- [x] The `circuit` skill: a third setup to ask for, the Zero's default credit, and `gpiozero` for
-      each part (ADR 0074, ADR 0077)
-- [x] `examples/zero-push-button.ts`, then the motion light on a Zero, its sensor past the top edge
-      (ADR 0071, ADR 0072)
-- [ ] Release 0.2.3, then both circuits in `rnest-circuits`
-
 ### M11: done, and 1.0.0
 
 - [ ] Every milestone before it landed, and nothing in Open points that blocks a stable release
@@ -93,6 +75,12 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
       (ADR 0021)
 
 ## Open points
+
+- **The tags `v0.2.2` and `v0.2.3`** (ADR 0030): both releases are merged, but a cloud session cannot
+  push a tag, so neither GitHub Release exists, and `rnest update` finds 0.2.1 the latest. The owner
+  tags each release commit, `c3000c4` as `v0.2.2` and `7ea54fe` as `v0.2.3`, and pushes `v0.2.2`
+  first: the check on `v0.2.3` asks the tag before it for the previous version, and 0.2.3 is no
+  release after 0.2.1. `rnest-circuits` made its pages with executables built from those commits.
 
 - **The Zero's drawing and pages** (ADR 0072, ADR 0076, ADR 0077): the owner, who has a Zero 2 W,
   looks at `examples/zero-push-button.ts` and `examples/zero-motion-light.ts` at every turn, and
@@ -252,3 +240,4 @@ file's Log.
 | M28       | The full-size breadboard: a supply's circuit on 63 columns, each rail split halfway         | 0069                                    |
 | M29       | The Schottky diode: a latch stops a flasher through a 1N5819, on a full-size breadboard     | 0070                                    |
 | M30       | The board model: every rule asks the board for its power and its pins, every page the same  | 0071, 0075                              |
+| M31       | The Raspberry Pi Zero 2 W: below the board, joined by jumpers, tested over SSH, and 0.2.3   | 0071–0077                               |
