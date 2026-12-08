@@ -21,8 +21,18 @@ export type Row = (typeof ROWS)[number];
 export const COLUMNS = 30;
 
 /**
+ * The two kinds of breadboard a circuit can stand on: the half-size one every circuit had, and a
+ * full-size one, 830 points, for a circuit with a supply (ADR 0069).
+ */
+export type BreadboardSize = "half" | "full";
+
+/** How many columns each kind of breadboard prints: 30, or 63 on a full-size one (ADR 0069). */
+export const COLUMNS_OF: Readonly<Record<BreadboardSize, number>> = { half: COLUMNS, full: 63 };
+
+/**
  * The four power rails, two along each long edge. Each one is a single strip of metal the
- * whole length of the board — a half-size board does not split them (scratchpi's ADR 0082).
+ * whole length of a half-size board, which does not split them (scratchpi's ADR 0082), and two on a
+ * full-size one, split halfway (ADR 0069).
  */
 export const RAILS = ["top+", "top-", "bottom-", "bottom+"] as const;
 export type Rail = (typeof RAILS)[number];
@@ -34,6 +44,20 @@ export type Rail = (typeof RAILS)[number];
 export const RAIL_COLUMNS: readonly number[] = [1, 7, 13, 19, 25].flatMap((first) =>
   Array.from({ length: 5 }, (_, i) => first + i),
 );
+
+/** The first column of a full-size board's rails' right halves, which a wire joins to the left. */
+export const RAIL_SPLIT_COLUMN = 31;
+
+/**
+ * Which columns each kind of board's rails have holes at: on a full-size board, the half-size
+ * board's, then five more groups of five from column 31, to column 59 (ADR 0069).
+ */
+export const RAIL_COLUMNS_OF: Readonly<Record<BreadboardSize, readonly number[]>> = {
+  half: RAIL_COLUMNS,
+  full: [1, 7, 13, 19, 25, 31, 37, 43, 49, 55].flatMap((first) =>
+    Array.from({ length: 5 }, (_, i) => first + i),
+  ),
+};
 
 /**
  * A hole, written as the board prints it: `a21`, or a rail and a column, `top-19`. A hole on
@@ -54,20 +78,24 @@ const RAIL = /^(top|bottom)([+-])(\d{1,2})$/;
 /** What marks a hole as the second board's. */
 const SECOND = "2:";
 
-/** What a hole's name means, or undefined for a name no half-size board prints. */
-export function parseHole(hole: Hole): HoleAt | undefined {
+/**
+ * What a hole's name means, or undefined for a name no breadboard of that size prints: half-size
+ * unless it says otherwise. A full-size board has no second board above it (ADR 0069).
+ */
+export function parseHole(hole: Hole, size: BreadboardSize = "half"): HoleAt | undefined {
   const board: Board = hole.startsWith(SECOND) ? 2 : 1;
+  if (board === 2 && size === "full") return undefined;
   const name = board === 2 ? hole.slice(SECOND.length) : hole;
   const main = MAIN.exec(name);
   if (main) {
     const column = Number(main[2]);
-    if (column < 1 || column > COLUMNS) return undefined;
+    if (column < 1 || column > COLUMNS_OF[size]) return undefined;
     return { kind: "main", board, row: main[1] as Row, column };
   }
   const rail = RAIL.exec(name);
   if (rail) {
     const column = Number(rail[3]);
-    if (!RAIL_COLUMNS.includes(column)) return undefined;
+    if (!RAIL_COLUMNS_OF[size].includes(column)) return undefined;
     return { kind: "rail", board, rail: `${rail[1]}${rail[2]}` as Rail, column };
   }
   return undefined;
@@ -80,10 +108,13 @@ export const isOnSecondBoard = (hole: Hole): boolean => hole.startsWith(SECOND);
 export const printedName = (hole: Hole): string =>
   isOnSecondBoard(hole) ? hole.slice(SECOND.length) : hole;
 
-/** The same, for a hole that is known to exist — a layout's, once its test has passed. */
+/**
+ * The same, for a hole that is known to exist, on a board of either size: a layout's, once its test
+ * has passed.
+ */
 export function holeAt(hole: Hole): HoleAt {
-  const at = parseHole(hole);
-  if (!at) throw new Error(`No hole called ${hole} on a half-size breadboard`);
+  const at = parseHole(hole) ?? parseHole(hole, "full");
+  if (!at) throw new Error(`No hole called ${hole} on a half-size or a full-size breadboard`);
   return at;
 }
 
@@ -94,11 +125,17 @@ export function halfOf(row: Row): "top" | "bottom" {
 
 /**
  * The strip of metal a hole's leg touches. Five holes of a column on one side of the
- * channel share one, and each rail is one.
+ * channel share one, and each rail is one, or two on a full-size board, split halfway (ADR 0069): a
+ * half-size board's rails stop short of the split, so its rails are all left halves.
  */
 export function stripOf(hole: Hole): string {
   const at = holeAt(hole);
-  const strip = at.kind === "rail" ? `rail ${at.rail}` : `${halfOf(at.row)} ${at.column}`;
+  const strip =
+    at.kind === "rail"
+      ? at.column < RAIL_SPLIT_COLUMN
+        ? `rail ${at.rail}`
+        : `rail ${at.rail}, right half`
+      : `${halfOf(at.row)} ${at.column}`;
   // The second board's strips are its own: nothing joins them to the first's but a jumper.
   return at.board === 2 ? `${SECOND}${strip}` : strip;
 }
@@ -129,6 +166,8 @@ const RAIL_PITCHES: Record<Rail, number> = {
 };
 
 export const BREADBOARD_WIDTH_MM = 33 * P;
+/** How wide each kind of board is: its columns, and a pitch and a half of plastic past each end. */
+export const breadboardWidthOf = (size: BreadboardSize): number => (COLUMNS_OF[size] + 3) * P;
 export const BREADBOARD_HEIGHT_MM = 21 * P;
 /** The middle of the channel between e and f. */
 export const CHANNEL_Y_MM = 10.5 * P;

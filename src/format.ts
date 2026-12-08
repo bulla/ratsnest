@@ -455,6 +455,12 @@ export interface SupplySetup {
   readonly volts: 3 | 3.7 | 4.5 | 5;
   /** The pair of rails its leads go in. */
   readonly rails: "top" | "bottom";
+  /**
+   * The breadboard it stands on (ADR 0069): half-size, as every circuit's is unless it says
+   * otherwise, or full-size, 830 points, 63 columns, its rails split halfway, so that a wire joins
+   * each rail's right half, from column 31, to its left.
+   */
+  readonly breadboard?: "half" | "full";
 }
 
 /**
@@ -464,6 +470,7 @@ export interface SupplySetup {
  * ```ts
  * setup: { kind: "pico" },
  * setup: { kind: "supply", volts: 4.5, rails: "bottom" },
+ * setup: { kind: "supply", volts: 4.5, rails: "bottom", breadboard: "full" },
  * ```
  */
 export type Setup = PicoSetup | SupplySetup;

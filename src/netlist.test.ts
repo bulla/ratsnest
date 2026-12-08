@@ -1868,3 +1868,36 @@ describe("a bar graph's segments, each on a pin and through a resistor array to 
     );
   });
 });
+
+describe("a circuit on a full-size breadboard, its rails split halfway (ADR 0069)", () => {
+  const { circuit, layout } = FIXTURES["two-lights-flashing-on-a-full-size-board"];
+  const unjoined = (...rails: string[]) =>
+    wiringProblems(
+      circuit,
+      edited(layout, (parts) =>
+        parts.filter((part) => !(part.kind === "wire" && rails.includes(part.from))),
+      ),
+    );
+  const halfOf = (rail: "+" | "−", colour: "red" | "black") =>
+    `the bottom ${rail} rail's right half, from column 31, is not joined to its left half, where the supply's ${colour} lead is: a full-size breadboard's rails are split halfway, so join the two with a ${colour} wire (ADR 0069)`;
+
+  it("takes a circuit on the right half, each rail it uses joined across the middle", () => {
+    expect(wiringProblems(circuit, layout)).toEqual([]);
+  });
+
+  it("finds a rail's right half not joined to its left, where the supply is, and says that alone", () => {
+    expect(unjoined("bottom+29")).toEqual([halfOf("+", "red")]);
+    expect(unjoined("bottom-29")).toEqual([halfOf("−", "black")]);
+    expect(unjoined("bottom+29", "bottom-29")).toEqual([halfOf("+", "red"), halfOf("−", "black")]);
+  });
+
+  it("asks nothing of a right half that nothing uses", () => {
+    const left = FIXTURES["two-lights-flashing"];
+    expect(
+      wiringProblems(
+        { ...left.circuit, supply: { volts: 4.5, rails: "bottom", breadboard: "full" } },
+        left.layout,
+      ),
+    ).toEqual([]);
+  });
+});

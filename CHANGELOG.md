@@ -26,6 +26,14 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
   rules, and the parts list asks for an active buzzer with a supply and a passive one on a Pico. The
   `circuit` skill knows it, and `examples/flasher-with-a-buzzer.ts` is one: two blue LEDs flashing in
   turn on three AA batteries, the buzzer beeping with the left one.
+- A circuit with a supply may now stand on a full-size breadboard, by `breadboard: "full"` in its
+  `setup`: 63 columns, its rails' holes in groups of five to column 59, and each rail split halfway,
+  between columns 29 and 31, as many such boards are. `rnest check` takes holes past column 30 on a
+  full-size board alone, and says so of one on a half-size board, and refuses a part on a rail's
+  right half that no wire joins to its left half, where the supply's lead is. Its drawing is twice
+  as wide, its rails' lines broken halfway and its columns numbered to 60, and its parts list asks
+  for one full-size breadboard, 830 points, saying what the wires across the rails' middle are for.
+  The `circuit` skill knows it. A circuit with a Pico stays on a half-size board.
 
 ### Changed
 

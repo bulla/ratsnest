@@ -1,6 +1,12 @@
 import { formatNanofarads } from "./ceramics";
 import type { Layout, LedColour, Supply } from "./circuit";
-import { isRing, type ShownCircuit, SUPPLY_VOLTS, THREE_VOLT_COLOURS } from "./circuit";
+import {
+  breadboardOf,
+  isRing,
+  type ShownCircuit,
+  SUPPLY_VOLTS,
+  THREE_VOLT_COLOURS,
+} from "./circuit";
 import { DIODE_VOLTS } from "./diodes";
 import {
   barGraphLegsOf,
@@ -9,6 +15,7 @@ import {
   coveredBySlidePotentiometer,
   dipLegsOf,
   type Hole,
+  type HoleAt,
   holeAt,
   holeCentre,
   holeOfPin,
@@ -17,6 +24,7 @@ import {
   legsOf,
   type Part,
   parseHole,
+  RAIL_SPLIT_COLUMN,
   type Row,
   resistorArrayLegsOf,
   rowsOf,
@@ -505,7 +513,7 @@ export function wiringProblems(circuit: ShownCircuit, layout: Layout): string[] 
   for (const part of parts) {
     const name = describe(part, circuit);
     const legs = legsOf(part);
-    const missing = legs.filter((hole) => !parseHole(hole));
+    const missing = legs.filter((hole) => !parseHole(hole, breadboardOf(circuit)));
     if (missing.length > 0) {
       problems.push(`${name} has a leg in ${missing.join(" and ")}, which is not a hole`);
       continue;
@@ -1403,6 +1411,27 @@ function supplyWiringProblems(
       return [...problems, `the supply's + and − are joined while ${when}: a short`];
     }
   }
+
+  // On a full-size board, each rail is split halfway (ADR 0069): the right half of a rail the supply
+  // is on carries nothing until a wire joins it to the left half, where the supply's lead is. Every
+  // part on that half is then off + or −, so it is said alone, as a short is.
+  const unjoined: string[] = [];
+  for (const [lead, colour, sign] of [
+    [leads.plus, "red", "+"],
+    [leads.minus, "black", "−"],
+  ] as const) {
+    const rail = (holeAt(lead) as Extract<HoleAt, { kind: "rail" }>).rail;
+    const right = stripOf(`${rail}${RAIL_SPLIT_COLUMN}`);
+    const used = parts.some((part) =>
+      legsOf(part).some((hole) => holeAt(hole).kind === "rail" && stripOf(hole) === right),
+    );
+    if (used && open.find(right) !== open.find(stripOf(lead))) {
+      unjoined.push(
+        `the ${rail.slice(0, -1)} ${sign} rail's right half, from column ${RAIL_SPLIT_COLUMN}, is not joined to its left half, where the supply's ${colour} lead is: a full-size breadboard's rails are split halfway, so join the two with a ${colour} wire (ADR 0069)`,
+      );
+    }
+  }
+  if (unjoined.length > 0) return [...problems, ...unjoined];
 
   // A ceramic capacitor's one use is on a Pico, which times it (ADR 0051), a slide potentiometer's
   // and a DIP switch's too, which it reads (ADR 0053, ADR 0054), and a bar graph's and a resistor

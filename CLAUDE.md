@@ -37,7 +37,7 @@ temperature sensor, read on the same pins, the eleventh (M24), and the light-dep
 the phototransistor, each read on an analogue pin, the twelfth (M25), M13 to M25 released together
 in 0.2.1, and the SR latch, two transistors holding one light or the other, a transistor's second use
 on a supply (M26), and the flasher with a buzzer, an active buzzer beeping beside a flasher's light
-(M27).
+(M27), and the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway (M28).
 M6 waits on the owner, for a reader of Russian; the roadmap's Open points say what it needs, in
 [`doc/ROADMAP.md`](doc/ROADMAP.md).
 
@@ -87,15 +87,16 @@ rises only when the circuit format breaks; the engine reads the current one alon
 other with what to do. A migration turns one format's object into the next's and nothing else, with a
 test on files of the format before; a change that breaks the format ships its migration with it.
 
-**One Pico 2 W, one half-size breadboard** (ADR 0002). Another board or breadboard is a record of its
-own, written when a circuit needs it. **A circuit may have a supply on one pair of rails in the Pico's
-place** (ADR 0032): `setup: { kind: "supply", volts, rails }`, at 3, 3.7, 4.5 or 5 V, placed by the
-engine, with plain lights and buttons that name no pin and no script. Its wiring is checked
-against its + and − rails (ADR 0033), and `Circuit` is one type with two shapes (ADR 0034), which
-extend one base: every circuit's setup, name, description, credit, steps and `test` (ADR 0036). The
-`setup` is required, and its `kind` says what the breadboard is set up with, `"pico"` or
-`"supply"`, as a part's and a pin's `kind` says what they are, a new start being a new `kind`
-(ADR 0037).
+**One Pico 2 W, one half-size breadboard** (ADR 0002). Another board or breadboard is a record of
+its own, written when a circuit needs it, as the full-size breadboard was, for a circuit with a
+supply alone, its rails split halfway (ADR 0069). **A circuit may have a supply on one pair of rails
+in the Pico's place** (ADR 0032): `setup: { kind: "supply", volts, rails }`, at 3, 3.7, 4.5 or 5 V,
+placed by the engine, with plain lights and buttons that name no pin and no script. Its wiring is
+checked against its + and − rails (ADR 0033), and `Circuit` is one type with two shapes (ADR 0034),
+which extend one base: every circuit's setup, name, description, credit, steps and `test`
+(ADR 0036). The `setup` is required, and its `kind` says what the breadboard is set up with,
+`"pico"` or `"supply"`, as a part's and a pin's `kind` says what they are, a new start being a new
+`kind` (ADR 0037).
 
 **A new part comes with a circuit that needs it, and the wiring check learns that one use**
 (ADR 0038), so that every page still shows a circuit that works. A part bought by its model is one
@@ -471,12 +472,14 @@ does not pay for it again.
   to move the project on, removed the old one's renamed file while the old one still ran and waited
   for it, and Windows refuses that with `EFAULT`. `clearOld` in `src/update.ts` now leaves such a file
   for the next update, and the pull request check runs the compiled examples on Windows and macOS too.
-- **Outside `drawBreadboard` and `crowdingProblems`, the drawing assumes a Pico.** `turn`, `sayOhms`
-  and `pico` in `breadboard-svg.ts` are set for the length of those two calls and put back after.
-  `tagOf` asked on its own, as a test does, keeps a value tag off a Pico that a circuit with a supply
-  does not have (ADR 0032), so the tag it gives can differ from the one drawn. The test of where a
-  tag always was leaves the supply's test circuits out for that reason, and the test that every tag
-  has a place asks a supply's layout through `crowdingProblems`, with no Pico, as the drawing does.
+- **Outside `drawBreadboard` and `crowdingProblems`, the drawing assumes a Pico, on a half-size
+  board.** `turn`, `sayOhms`, `pico` and `breadboard` in `breadboard-svg.ts` are set for the length
+  of those two calls and put back after. `labelEndOf` asked on its own reads a full-size board's
+  part as on a half-size one (ADR 0069), and `tagOf` asked on its own, as a test does, keeps a value
+  tag off a Pico that a circuit with a supply does not have (ADR 0032), so the tag it gives can
+  differ from the one drawn. The test of where a tag always was leaves the supply's test circuits
+  out for that reason, and the test that every tag has a place asks a supply's layout through
+  `crowdingProblems`, with no Pico, as the drawing does.
 - **GitHub Actions runs Node for ratsnest, though ratsnest runs none.** A `uses:` step is a
   JavaScript action, run on the runner's own Node.js at the version its `action.yml` names, so the
   0.2.0 release warned about `upload-artifact@v4` and `download-artifact@v4`, which named Node.js 20

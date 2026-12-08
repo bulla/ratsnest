@@ -108,6 +108,13 @@ A circuit with a supply:
   connected, and what a working circuit then does;
 - **names no hole for the supply**: the engine puts its red lead in column 1 of the + rail and its
   black lead in column 1 of the − rail, so leave those two holes free;
+- **stands on a half-size breadboard, or on a full-size one** with `breadboard: "full"` in its
+  `setup`, when its parts do not fit on 30 columns or the request asks for one (ADR 0069). A
+  full-size board has 63 columns, its rails' holes in the same groups of five to column 59, and no
+  second board. **Each of its rails is split halfway**, between columns 29 and 31, as many such
+  boards are: a part on a rail's right half needs a wire joining that half to the left one, where
+  the supply's lead is, a red one from `bottom+29` to `bottom+31` and a black one from `bottom-29`
+  to `bottom-31` on the bottom rails, in a step of their own before the parts that use them;
 - **wires every light from + through one resistor of 220 Ω to 1 kΩ to −**, each button on a light's
   way, with no short when every button is held, red wires on +, black on − and yellow for the rest.
   On the 3 V supply, a blue, white, green, aqua, pink or purple light is refused: take 4.5 V.
@@ -388,7 +395,8 @@ tutorial the person follows, or from the library's own page, never guessed.
   ```
 
 A part's label goes past the board's far end, beside a Pico, and with a supply past whichever end is
-nearer to it, by its middle column, 1 to 15 the near end (ADR 0067). A light's leader rises over the
+nearer to it, by its middle column, 1 to 15 the near end, or 1 to 32 on a full-size board (ADR 0067,
+ADR 0069). A light's leader rises over the
 lights, buttons, transistors and capacitors between it and its label, each to a lane of its own
 (ADR 0047, ADR 0050), but a button's runs straight along the channel. So put the lights that stand
 in row f or g further from their label's end than every button whose label is past that end, and

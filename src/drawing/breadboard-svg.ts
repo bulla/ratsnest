@@ -9,11 +9,12 @@ import { TEMPERATURE_SENSORS } from "../temperature-sensors";
 import { TRANSISTORS, type TransistorLeg } from "../transistors";
 import {
   BREADBOARD_HEIGHT_MM,
-  BREADBOARD_WIDTH_MM,
+  type BreadboardSize,
   barGraphLegsOf,
+  breadboardWidthOf,
   buttonHole,
   CHANNEL_Y_MM,
-  COLUMNS,
+  COLUMNS_OF,
   columnX,
   dipLegsOf,
   type Hole,
@@ -26,7 +27,8 @@ import {
   PICO_ORIGIN_MM,
   pinOfStrip,
   printedName,
-  RAIL_COLUMNS,
+  RAIL_COLUMNS_OF,
+  RAIL_SPLIT_COLUMN,
   RAILS,
   type Rail,
   ROWS,
@@ -93,6 +95,8 @@ export interface DrawnPart {
  */
 export interface DrawnSupply {
   readonly rails: "top" | "bottom";
+  /** The breadboard the circuit stands on: half-size unless it says full-size (ADR 0069). */
+  readonly breadboard?: BreadboardSize;
   /** Its voltage, as the page's language writes it: `4.5 V`, `4,5 V`, `4,5 В`. */
   readonly label: string;
   /** Which of the page's steps it belongs to. */
@@ -327,6 +331,16 @@ let sayOhms: (value: number) => string = (value) => formatOhms(value);
  */
 let pico = true;
 
+/**
+ * The breadboard being drawn: half-size, or full-size for a circuit with a supply that says so
+ * (ADR 0069). Its width, its holes, its column numbers and where its labels go follow it. Set for the
+ * length of `drawBreadboard` and `crowdingProblems`, and half-size otherwise.
+ */
+let breadboard: BreadboardSize = "half";
+
+/** How wide the board being drawn is. */
+const boardWidth = (): number => breadboardWidthOf(breadboard);
+
 /** What turns an element back about a point, so that it stands upright on the page. */
 const upright = (x: number, y: number): string =>
   turn === 0 ? "" : ` transform="rotate(${-turn} ${n(x)} ${n(y)})"`;
@@ -407,7 +421,8 @@ function holeSquare(x: number, y: number): string {
  */
 function drawPlastic(top = 0): string {
   const out: string[] = [];
-  const w = BREADBOARD_WIDTH_MM;
+  const w = boardWidth();
+  const columns = COLUMNS_OF[breadboard];
   out.push(
     rect(
       0,
@@ -421,15 +436,27 @@ function drawPlastic(top = 0): string {
     rect(0.8, CHANNEL_Y_MM - 0.85, w - 1.6, 1.7, `rx="0.5" fill="${token("breadboard-groove")}"`),
   );
 
-  // The coloured strip runs along the outside of each pair of rails.
+  // The coloured strip runs along the outside of each pair of rails, broken halfway on a full-size
+  // board, as a board that splits its rails prints it (ADR 0069).
+  const ends =
+    breadboard === "full"
+      ? [
+          [1.4, RAIL_SPLIT_COLUMN - 0.4],
+          [RAIL_SPLIT_COLUMN + 0.4, columns + 1.6],
+        ]
+      : [[1.4, columns + 1.6]];
   const strip = (y: number, rail: Rail) =>
-    line(
-      1.4 * PIN_PITCH_MM,
-      y,
-      31.6 * PIN_PITCH_MM,
-      y,
-      `stroke="${token(RAIL_TOKEN[rail])}" stroke-width="0.4"`,
-    );
+    ends
+      .map(([from, to]) =>
+        line(
+          (from as number) * PIN_PITCH_MM,
+          y,
+          (to as number) * PIN_PITCH_MM,
+          y,
+          `stroke="${token(RAIL_TOKEN[rail])}" stroke-width="0.4"`,
+        ),
+      )
+      .join("");
   out.push(
     strip(railY("top+") - 1.65, "top+"),
     strip(railY("top-") + 1.65, "top-"),
@@ -438,10 +465,11 @@ function drawPlastic(top = 0): string {
   );
 
   for (const row of ROWS)
-    for (let column = 1; column <= COLUMNS; column++)
+    for (let column = 1; column <= columns; column++)
       out.push(holeSquare(columnX(column), rowY(row)));
   for (const rail of RAILS)
-    for (const column of RAIL_COLUMNS) out.push(holeSquare(columnX(column), railY(rail)));
+    for (const column of RAIL_COLUMNS_OF[breadboard])
+      out.push(holeSquare(columnX(column), railY(rail)));
 
   const print = `font-size="1.5" fill="${token("breadboard-print")}"`;
   const leftX = 0.85 * PIN_PITCH_MM;
@@ -449,7 +477,7 @@ function drawPlastic(top = 0): string {
   for (const row of ROWS) {
     out.push(word(leftX, rowY(row), row, print), word(rightX, rowY(row), row, print));
   }
-  for (const column of NUMBERED_COLUMNS) {
+  for (const column of numberedColumns()) {
     out.push(word(columnX(column), NUMBER_Y_TOP, String(column), print));
     out.push(word(columnX(column), NUMBER_Y_BOTTOM, String(column), print));
   }
@@ -894,14 +922,21 @@ function drawWire(part: Extract<Part, { kind: "wire" }>): string {
 /** Where an arching jumper's shadow falls, from the jumper. */
 const ARCH_SHADOW_MM = { x: 0.6, y: 0.9 } as const;
 
-/** The columns the board prints a number over, above row a and below row j. */
-const NUMBERED_COLUMNS = [1, 5, 10, 15, 20, 25, 30] as const;
+/**
+ * The columns the board being drawn prints a number over, above row a and below row j: the first, and
+ * every fifth, to 30 on a half-size board and to 60 on a full-size one (ADR 0069).
+ */
+const numberedColumns = (): number[] => [
+  1,
+  ...Array.from({ length: Math.floor(COLUMNS_OF[breadboard] / 5) }, (_, i) => 5 * (i + 1)),
+];
 const NUMBER_Y_TOP = rowY("a") - 1.5 * PIN_PITCH_MM + 0.5;
 const NUMBER_Y_BOTTOM = rowY("j") + 1.5 * PIN_PITCH_MM - 0.5;
-const PRINTED_NUMBERS: readonly Point[] = NUMBERED_COLUMNS.flatMap((column) => [
-  { x: columnX(column), y: NUMBER_Y_TOP },
-  { x: columnX(column), y: NUMBER_Y_BOTTOM },
-]);
+const printedNumbers = (): Point[] =>
+  numberedColumns().flatMap((column) => [
+    { x: columnX(column), y: NUMBER_Y_TOP },
+    { x: columnX(column), y: NUMBER_Y_BOTTOM },
+  ]);
 
 /**
  * A resistor's value tag, in millimetres: its height, and its width for a label, as Nunito draws it
@@ -1052,7 +1087,7 @@ function placeTag(part: Lying, others: readonly Part[]): { at: Point; lines: num
     if (standing) {
       const second = isOnSecondBoard(from) || isOnSecondBoard(to);
       const plastic = { top: second ? SECOND_BOARD_Y_MM : 0, bottom: BREADBOARD_HEIGHT_MM };
-      if (box.x < 0 || box.x + box.w > BREADBOARD_WIDTH_MM) return false;
+      if (box.x < 0 || box.x + box.w > boardWidth()) return false;
       if (box.y < plastic.top || box.y + box.h > plastic.bottom) return false;
     }
     // Its own body, the rails, and the column numbers, which a tag has never sat over.
@@ -1060,7 +1095,7 @@ function placeTag(part: Lying, others: readonly Part[]): { at: Point; lines: num
     for (const rail of RAILS) {
       if (box.y < railY(rail) + 0.9 && box.y + box.h > railY(rail) - 0.9) return false;
     }
-    for (const at of PRINTED_NUMBERS) {
+    for (const at of printedNumbers()) {
       if (inside(at, 1.3)) return false;
     }
     // The Pico, turned on its side, where there is one.
@@ -2626,7 +2661,7 @@ export function pirLayoutOf(part: PirPart): PirLayout {
   const side = sideOf(part.power);
   const xs = legsOf(part).map((leg) => holeCentre(leg).x);
   const middle = xs.reduce((sum, x) => sum + x, 0) / xs.length;
-  const x = Math.min(Math.max(middle - PIR_MM.width / 2, 0), BREADBOARD_WIDTH_MM - PIR_MM.width);
+  const x = Math.min(Math.max(middle - PIR_MM.width / 2, 0), boardWidth() - PIR_MM.width);
   const toward = side === "top" ? 1 : -1;
   const edge = side === "top" ? -PIR_MM.gap : BREADBOARD_HEIGHT_MM + PIR_MM.gap;
   const centre = x + PIR_MM.width / 2;
@@ -2844,7 +2879,7 @@ export function lcdLayoutOf(part: LcdPart): LcdLayout {
   const side = sideOf(part.power);
   const towards = side === "bottom" ? -1 : 1;
   const near = side === "bottom" ? BREADBOARD_HEIGHT_MM : 0;
-  const x = BREADBOARD_WIDTH_MM - LCD_MM.width;
+  const x = boardWidth() - LCD_MM.width;
   const y = side === "bottom" ? near + LCD_MM.gap : near - LCD_MM.gap - LCD_MM.height;
   const middle = y + LCD_MM.height / 2;
   const end = x - LCD_MM.header - LCD_MM.plug.length;
@@ -3065,15 +3100,18 @@ interface Point {
  */
 export type LabelEnd = "far" | "near";
 
-/** The middle column of the second board, at or before which a part's label goes past the near end. */
-const SECOND_BOARD_NEAR_HALF = (COLUMNS + 1) / 2;
+/**
+ * The middle column of the board a part is on, at or before which its label goes past the near end:
+ * a second board's, or a board with a supply's, half-size or full-size (ADR 0067, ADR 0069).
+ */
+const nearHalf = (): number => (COLUMNS_OF[breadboard] + 1) / 2;
 
 export function labelEndOf(part: Part): LabelEnd {
   const legs = legsOf(part);
   if (pico && !legs.some(isOnSecondBoard)) return "far";
   const columns = legs.map((leg) => holeAt(leg).column);
   const middle = (Math.min(...columns) + Math.max(...columns)) / 2;
-  return middle <= SECOND_BOARD_NEAR_HALF ? "near" : "far";
+  return middle <= nearHalf() ? "near" : "far";
 }
 
 /**
@@ -3199,7 +3237,7 @@ function liftedOverStanding(
   standing: readonly Part[],
   labelled: readonly Part[],
 ): Leader | undefined {
-  const [from, to] = end === "far" ? [anchor.x, BREADBOARD_WIDTH_MM] : [0, anchor.x];
+  const [from, to] = end === "far" ? [anchor.x, boardWidth()] : [0, anchor.x];
   const boxes = standing.flatMap((other) => {
     const box = other === part ? undefined : standingBoxOf(other);
     return box && box.x < to && box.x + box.w > from ? [box] : [];
@@ -3294,8 +3332,8 @@ function anchorOf(part: Part): { left: number; right: number; y: number } | unde
 /** A part beside the board, on jumpers (ADR 0056, ADR 0061), whose jumpers lie over the flat ones. */
 const isBeside = (part: Part): boolean => part.kind === "pir" || part.kind === "lcd";
 
-/** Where the labels start: a little past the board's right-hand edge. */
-const MARGIN_X = BREADBOARD_WIDTH_MM + 3;
+/** Where the labels start: a little past the right-hand edge of the board being drawn. */
+const marginX = (): number => boardWidth() + 3;
 /** A label's title and the line under it, as `drawing.css` sets them: their size in millimetres, and weight. */
 export const CALLOUT_TITLE = { size: 2.5, weight: 900 } as const;
 export const CALLOUT_DETAIL = { size: 1.85, weight: 600 } as const;
@@ -3350,7 +3388,7 @@ const labelWidthOf = (label: { title: string; detail: string }): number =>
  * along the rows.
  */
 const bendOf = (leader: Leader): Point => ({
-  x: leader.end === "far" ? BREADBOARD_WIDTH_MM + 0.8 : -0.8,
+  x: leader.end === "far" ? boardWidth() + 0.8 : -0.8,
   y: leader.run.y,
 });
 
@@ -3387,7 +3425,7 @@ function labelPlaces(
       : [];
   });
   // That end of the board on the page, and the way out past it.
-  const corner = turned({ x: end === "far" ? BREADBOARD_WIDTH_MM : 0, y: 0 }, turn);
+  const corner = turned({ x: end === "far" ? boardWidth() : 0, y: 0 }, turn);
   const out = turned({ x: end === "far" ? 1 : -1, y: 0 }, turn);
   const places = new Map<DrawnPart, LabelPlace>();
   // What the labels keep off, on the page: the supply beside the near end (ADR 0067).
@@ -3517,15 +3555,15 @@ function drawTurnedLabel(
 
 function drawLabel(leader: Leader, label: { title: string; detail: string }, y: number): string {
   const { dot, run } = leader;
-  const bend = BREADBOARD_WIDTH_MM + 0.8;
+  const bend = boardWidth() + 0.8;
   const points = [dot, ...(run.x === dot.x && run.y === dot.y ? [] : [run])]
     .map((point) => `${n(point.x)},${n(point.y)}`)
     .join(" ");
   return (
     circle(dot.x, dot.y, 0.4, `class="callout-dot"`) +
-    `<polyline points="${points} ${n(bend)},${n(run.y)} ${n(MARGIN_X - 0.8)},${n(y)}" fill="none" class="callout-leader"/>` +
-    `<text x="${n(MARGIN_X)}" y="${n(y - 0.3)}" class="callout-title">${escaped(label.title)}</text>` +
-    `<text x="${n(MARGIN_X)}" y="${n(y + 2.4)}" class="callout-detail">${escaped(label.detail)}</text>`
+    `<polyline points="${points} ${n(bend)},${n(run.y)} ${n(marginX() - 0.8)},${n(y)}" fill="none" class="callout-leader"/>` +
+    `<text x="${n(marginX())}" y="${n(y - 0.3)}" class="callout-title">${escaped(label.title)}</text>` +
+    `<text x="${n(marginX())}" y="${n(y + 2.4)}" class="callout-detail">${escaped(label.detail)}</text>`
   );
 }
 
@@ -3636,12 +3674,14 @@ export function drawBreadboard(drawing: Breadboard): string {
   turn = drawing.orientation ?? 0;
   sayOhms = drawing.ohms ?? formatOhms;
   pico = !drawing.supply;
+  breadboard = drawing.supply?.breadboard ?? "half";
   try {
     return drawTurned(drawing);
   } finally {
     turn = 0;
     sayOhms = formatOhms;
     pico = true;
+    breadboard = "half";
   }
 }
 
@@ -3674,7 +3714,7 @@ function drawTurned(drawing: Breadboard): string {
         : [],
     ),
   );
-  const width = Math.max(BREADBOARD_WIDTH_MM + 26, MARGIN_X + widest + 2) - left;
+  const width = Math.max(boardWidth() + 26, marginX() + widest + 2) - left;
   // Room past an edge an arching jumper rises over, and the same margin as ever where none does.
   const arches = drawing.parts.flatMap(({ part }) =>
     part.kind === "wire" && part.arch ? [part] : [],
@@ -3735,7 +3775,7 @@ function drawTurned(drawing: Breadboard): string {
   // Turned, the picture is the board's own box turned, reaching its far end or a ring's, which hangs
   // past it (scratchpi's ADR 0238), and its labels' boxes beside it.
   const far = Math.max(
-    BREADBOARD_WIDTH_MM + 1.5,
+    boardWidth() + 1.5,
     ...rings.map((ring) => ringCentreOf(ring).x + RING_MM.outer + 3),
   );
   const view =
@@ -3801,17 +3841,20 @@ const lyingName = (part: Lying): string =>
  * Every word the engine places that crowds something at a quarter turn (ADR 0003, ADR 0007): a value
  * tag with nowhere clear of the wires, the parts, the Pico and the print, two tags on each other, or a
  * tag or a chip on a chip. The words printed on the board itself and the labels in the margin are
- * placed where nothing else is, and are not asked about.
+ * placed where nothing else is, and are not asked about. On the breadboard the circuit stands on,
+ * half-size unless it says otherwise (ADR 0069).
  */
 export function crowdingProblems(
   parts: readonly Part[],
   orientation: Orientation,
   ohms: (value: number) => string = formatOhms,
   onPico = true,
+  size: BreadboardSize = "half",
 ): string[] {
   turn = orientation;
   sayOhms = ohms;
   pico = onPico;
+  breadboard = size;
   try {
     const problems: string[] = [];
     const lying = parts.flatMap((part) =>
@@ -3898,5 +3941,6 @@ export function crowdingProblems(
     turn = 0;
     sayOhms = formatOhms;
     pico = true;
+    breadboard = "half";
   }
 }
