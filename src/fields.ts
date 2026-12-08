@@ -1,3 +1,4 @@
+import { type Board, PICO, pinOfNumber } from "./boards";
 import { ceramicCode } from "./ceramics";
 import {
   BREADBOARD_SIZES,
@@ -19,12 +20,10 @@ import {
   pinOfStrip,
   RESISTOR_ARRAY_RESISTORS,
 } from "./drawing/breadboard";
-import { HEADER_PINS } from "./drawing/geometry";
 import { fileOf } from "./fonts";
 import type { Circuit, Language, Setup, SupplyCircuit, Text } from "./format";
 import { LANGUAGES } from "./language";
 import { fileNameOf, isAddress, isModuleFile } from "./libraries";
-import { isUsableGpio } from "./pins";
 import { pathOf } from "./read";
 import { resistorArrayCode } from "./resistor-arrays";
 import { TEMPERATURE_SENSOR_NAMES } from "./temperature-sensors";
@@ -226,17 +225,26 @@ function textProblems(value: unknown, path: string, problems: FieldProblem[]): v
   }
 }
 
-function pinProblems(fields: Fields, kind: "gpio" | "rgb"): void {
+function pinProblems(fields: Fields, kind: "gpio" | "rgb", board: Board): void {
   fields.oneOf("kind", [kind]);
   const gpio = fields.integer("gpio", 0);
-  if (gpio !== undefined && !isUsableGpio(gpio)) {
-    fields.problem("gpio", `is GP${gpio}, which the Pico 2 W does not break out`);
+  if (gpio !== undefined && !board.usableGpio.includes(gpio)) {
+    fields.problem(
+      "gpio",
+      `is ${board.gpioName(gpio)}, which the ${board.name} does not break out`,
+    );
   }
   if (kind === "rgb") fields.integer("count", 1);
 }
 
-/** The pin at `pin`, of the kind given. */
-function pinField(fields: Fields, kind: "gpio" | "rgb", path: string, problems: FieldProblem[]) {
+/** The pin at `pin`, of the kind given, on the board the circuit starts from. */
+function pinField(
+  fields: Fields,
+  kind: "gpio" | "rgb",
+  path: string,
+  problems: FieldProblem[],
+  board: Board,
+) {
   const pin = fields.required("pin", "a pin");
   if (pin === undefined) return;
   if (!isRecord(pin)) {
@@ -245,7 +253,7 @@ function pinField(fields: Fields, kind: "gpio" | "rgb", path: string, problems: 
   }
   const pinFields = new Fields(pin, pathOf(path, "pin"), problems);
   pinFields.only(kind === "rgb" ? ["kind", "gpio", "count"] : ["kind", "gpio"], "a pin");
-  pinProblems(pinFields, kind);
+  pinProblems(pinFields, kind, board);
 }
 
 /** A whole number of things a part has, from the fewest to the most it can have, or undefined. */
@@ -656,11 +664,13 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     fields.only([...keys, "pin"], what);
   };
 
+  // The board the circuit starts from, whose pins its parts are on: none, with a supply (ADR 0075).
+  const board: Board | undefined = supplied ? undefined : PICO;
   circuit.list("leds", true, (fields, index) => {
     const path = pathOf("leds", index);
     const led = (data.leds as Record_[])[index] as Record_;
     const rgb = led.colour === "rgb";
-    if (supplied) {
+    if (!board) {
       pinless(fields, led, "a light");
       declare(fields, path, ids.plainLeds);
       fields.text("name");
@@ -676,7 +686,7 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     declare(fields, path, rgb ? ids.rgbLeds : ids.plainLeds);
     fields.text("name");
     fields.oneOf("colour", [...LED_COLOURS, "rgb"]);
-    pinField(fields, rgb ? "rgb" : "gpio", path, problems);
+    pinField(fields, rgb ? "rgb" : "gpio", path, problems, board);
   });
   circuit.list("buttons", true, (fields, index) => {
     const path = pathOf("buttons", index);
@@ -688,7 +698,7 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     declare(fields, path, ids.buttons);
     fields.text("name");
     fields.oneOf("colour", BUTTON_COLOURS);
-    if (!supplied) pinField(fields, "gpio", path, problems);
+    if (board) pinField(fields, "gpio", path, problems, board);
   });
   circuit.list("buzzers", true, (fields, index) => {
     const path = pathOf("buzzers", index);
@@ -700,7 +710,7 @@ export function shapeProblems(data: unknown): FieldProblem[] {
     }
     declare(fields, path, ids.buzzers);
     fields.text("name");
-    if (!supplied) pinField(fields, "gpio", path, problems);
+    if (board) pinField(fields, "gpio", path, problems, board);
   });
 
   circuit.list("steps", false, (fields, index) => {
@@ -976,7 +986,7 @@ export function wordProblems(circuit: Circuit): FieldProblem[] {
             step.parts.flatMap((part) =>
               legsOf(part as Placed).flatMap((hole) => {
                 const pin = pinOfStrip(hole);
-                return HEADER_PINS.find((header) => header.number === pin)?.gpio ?? [];
+                return (pin === undefined ? undefined : pinOfNumber(PICO, pin))?.gpio ?? [];
               }),
             ),
           ),

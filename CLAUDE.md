@@ -38,7 +38,9 @@ the phototransistor, each read on an analogue pin, the twelfth (M25), M13 to M25
 in 0.2.1, and the SR latch, two transistors holding one light or the other, a transistor's second use
 on a supply (M26), and the flasher with a buzzer, an active buzzer beeping beside a flasher's light
 (M27), and the full-size breadboard, a supply's circuit on 63 columns, its rails split halfway (M28),
-and the Schottky diode, by which the latch beside a flasher on that board stops it (M29).
+and the Schottky diode, by which the latch beside a flasher on that board stops it (M29). The
+checks ask a board model for its power and pins, every page the same (M30), before the Raspberry Pi
+Zero 2 W is a second board (M31).
 M6 waits on the owner, for a reader of Russian; the roadmap's Open points say what it needs, in
 [`doc/ROADMAP.md`](doc/ROADMAP.md).
 
@@ -287,6 +289,8 @@ there.
 │   ├── netlist.ts       The wiring check: what a layout joins, against what its circuit says
 │   ├── language.ts      The languages a page is written in
 │   ├── pins.ts, rgb.ts  The GPIO a Pico 2 W breaks out, and an RGB LED's colours
+│   ├── boards.ts        The board a circuit starts from, as the checks and the page ask it: its
+│   │                    header, its power and its GPIO (ADR 0075)
 │   ├── transistors.ts   The transistors ratsnest knows, by model: each one's type and legs (ADR 0039)
 │   ├── diodes.ts        The diodes ratsnest knows, by model: each one's case, and what it is sold as
 │   │                    (ADR 0039, ADR 0049)

@@ -1,3 +1,4 @@
+import { boardOf, PICO, pinOfGpio, pinOfNumber } from "../boards";
 import { ceramicCode } from "../ceramics";
 import type { ButtonColour, Layout, LedColour, PlainLed, ShownCircuit } from "../circuit";
 import { breadboardOf } from "../circuit";
@@ -26,13 +27,11 @@ import {
   type PinTag,
   resistorBands,
 } from "../drawing/breadboard-svg";
-import { HEADER_PINS, headerPinOfGpio } from "../drawing/geometry";
 import { CYRILLIC, FONT_FAMILY, type FontFile, isCyrillic, LATIN, widthOf } from "../fonts";
 import type { Library } from "../format";
 import { DEFAULT_LANGUAGE, type Language } from "../language";
 import { fileNameOf } from "../libraries";
 import {
-  ANALOGUE_GPIOS,
   BASE_OHMS_RANGE,
   CHARGE_OHMS_RANGE,
   gatesOf,
@@ -136,7 +135,7 @@ function placeOf(hole: Hole, words: PageWords, pico = true): Place {
   }
   // A circuit with a supply has no Pico, and so no pin shares a hole's strip (ADR 0032).
   const pin = pico ? pinOfStrip(hole) : undefined;
-  const header = pin === undefined ? undefined : HEADER_PINS.find((p) => p.number === pin);
+  const header = pin === undefined ? undefined : pinOfNumber(PICO, pin);
   const chip = `<span class="hole">${printedName(hole)}</span>`;
   return {
     kind: "hole",
@@ -396,7 +395,7 @@ function componentPins(circuit: ShownCircuit): { name: string; gpio: number }[] 
 
 function picoStep(circuit: ShownCircuit, words: PageWords, orientation: Orientation): string {
   const lands = componentPins(circuit).flatMap(({ gpio }) => {
-    const pin = headerPinOfGpio(gpio);
+    const pin = pinOfGpio(PICO, gpio);
     return pin ? [words.land(gpio, `<span class="hole">${holeOfPin(pin.number)}</span>`)] : [];
   });
   return words.picoBody(`<span class="hole">${holeOfPin(1)}</span>`, lands, orientation);
@@ -583,7 +582,8 @@ function partsListHtml(
  * fails first (ADR 0007), so the question mark is never reached by a page that is made.
  */
 function dataPinOf(circuit: ShownCircuit, led: string): string {
-  return `GP${circuit.leds.find((each) => each.id === led)?.pin?.gpio ?? "?"}`;
+  const gpio = circuit.leds.find((each) => each.id === led)?.pin?.gpio;
+  return gpio === undefined ? "GP?" : (boardOf(circuit) ?? PICO).gpioName(gpio);
 }
 
 /** The models of the transistors a circuit has, each once, in the order the steps place them. */
@@ -640,10 +640,10 @@ function notesHtml(circuit: ShownCircuit, parts: readonly Part[], words: PageWor
   if (parts.some((p) => p.kind === "electrolytic")) notes.push(words.electrolyticPolarity);
   if (parts.some((p) => p.kind === "slideSwitch")) notes.push(words.slideSwitchNote);
   if (parts.some((p) => p.kind === "slidePotentiometer")) {
-    notes.push(words.slidePotentiometerWiper(ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`)));
+    notes.push(words.slidePotentiometerWiper(PICO.analogueGpio.map(PICO.gpioName)));
   }
   if (parts.some((p) => p.kind === "dipSwitch")) notes.push(words.dipPullUp);
-  const analogue = ANALOGUE_GPIOS.map((gpio) => `GP${gpio}`);
+  const analogue = PICO.analogueGpio.map(PICO.gpioName);
   if (parts.some((p) => p.kind === "lightDependentResistor")) {
     notes.push(words.lightDependentResistorNote(analogue));
   }
