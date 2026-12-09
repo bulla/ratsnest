@@ -41,8 +41,7 @@ the full-size breadboard, a supply's circuit on 63 columns, its rails split half
 and the Schottky diode, by which the latch stops the flasher beside it on that board, M29 (ADR 0070).
 M26 to M29 are released together in 0.2.2. The board model, every rule asking a board for its power
 and pins, is M30, and the Raspberry Pi Zero 2 W, a second board below the breadboard, joined to it by
-jumpers and tested over SSH, M31 (ADR 0071 to ADR 0077), released together in 0.2.3, whose
-tag waits for the owner with 0.2.2's.
+jumpers and tested over SSH, M31 (ADR 0071 to ADR 0077), released together in 0.2.3.
 ratsnest is to be a builder of wiring guides: a command-line tool that reads a circuit, written as data in a project of its own,
 and makes one self-contained page showing how to build it on a breadboard with a Pico 2 W
 (ADR 0004, ADR 0014). It ships as one executable per platform (ADR 0016), versioned by strict
@@ -75,12 +74,6 @@ checklist moves to `HISTORY.md` when it lands. M6 waits on the owner.
       (ADR 0021)
 
 ## Open points
-
-- **The tags `v0.2.2` and `v0.2.3`** (ADR 0030): both releases are merged, but a cloud session cannot
-  push a tag, so neither GitHub Release exists, and `rnest update` finds 0.2.1 the latest. The owner
-  tags each release commit, `c3000c4` as `v0.2.2` and `7ea54fe` as `v0.2.3`, and pushes `v0.2.2`
-  first: the check on `v0.2.3` asks the tag before it for the previous version, and 0.2.3 is no
-  release after 0.2.1. `rnest-circuits` made its pages with executables built from those commits.
 
 - **The Zero's drawing and pages** (ADR 0072, ADR 0076, ADR 0077): the owner, who has a Zero 2 W,
   looks at `examples/zero-push-button.ts` and `examples/zero-motion-light.ts` at every turn, and

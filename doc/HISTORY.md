@@ -1125,3 +1125,6 @@ the push button and the motion light, and 0.2.3 released it, on M30's board mode
   Zero's line under 0.2.2 with the rest of _Unreleased_, and it was moved back. Pushing the tag was
   refused, as 0.2.2's had been, so both tags wait for the owner, under Open points, and
   `rnest-circuits` took its two Zero circuits with an executable built from the release commit.
+- 2026-12-09: the owner pushed `v0.2.2`, then `v0.2.3`, and both releases were made. The 0.2.3
+  executable GitHub built for Linux is byte for byte the one built from the release commit here, which
+  made `rnest-circuits`' pages.
