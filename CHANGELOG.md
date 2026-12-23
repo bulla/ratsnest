@@ -10,6 +10,13 @@ belongs to: Added, Changed, Deprecated, Removed, Fixed or Security.
 
 ## [Unreleased]
 
+### Changed
+
+- The executables are built on Bun 1.5.0, from 1.4.5. Every page and SVG is the same file as before,
+  and a PNG or a WebP the same picture, though its bytes can differ.
+- The executables are smaller, 73 to 95 MB where they were 90 to 117 MB: what ratsnest never uses of
+  Bun is left out of them.
+
 ## [0.2.3] - 2026-12-08
 
 ### Added

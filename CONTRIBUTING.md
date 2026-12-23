@@ -10,18 +10,18 @@ them.
 ## What you need
 
 - **git**.
-- **Bun 1.4.5, exactly.** ratsnest runs on Bun alone, with no Node (ADR 0009), and a test fails on any
+- **Bun 1.5.0, exactly.** ratsnest runs on Bun alone, with no Node (ADR 0009), and a test fails on any
   other version of Bun, because continuous integration runs this one. `bun upgrade` would take you to
   the newest Bun rather than this one, so install it by its number:
 
   ```sh
   # Linux and macOS
-  curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.5"
+  curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0"
   ```
 
   ```powershell
   # Windows, in PowerShell
-  iex "& {$(irm https://bun.sh/install.ps1)} -Version 1.4.5"
+  iex "& {$(irm https://bun.sh/install.ps1)} -Version 1.5.0"
   ```
 
   If either has moved, Bun's installation page, <https://bun.sh/docs/installation>, has the current
@@ -42,7 +42,7 @@ them.
    bun --version
    ```
 
-   It prints `1.4.5`.
+   It prints `1.5.0`.
 
 2. **Clone the repository.** `develop` is its default branch, and the one all work starts from.
    Without write access to `bulla/ratsnest`, fork it first and clone your fork instead, as

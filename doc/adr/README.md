@@ -148,3 +148,4 @@ Each new record adds a row here.
 | [0075](0075-let-a-zero-circuit-hold-every-part-but-the-analogue-ones-the-ones-needing-a-library-and-the-ring.md) | Let a Zero circuit hold every part but the analogue ones, the ones needing a library, and the ring |
 | [0076](0076-write-the-zeros-page-its-first-step-its-parts-and-its-shutdown.md)                                   | Write the Zero's page: its first step, its parts, and its shutdown                                 |
 | [0077](0077-draw-the-zero-from-raspberry-pis-published-measurements.md)                                          | Draw the Zero from Raspberry Pi's published measurements                                           |
+| [0078](0078-trim-the-executables-of-the-bun-ratsnest-never-uses.md)                                              | Trim the executables of the Bun ratsnest never uses                                                |
