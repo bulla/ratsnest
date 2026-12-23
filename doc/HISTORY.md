@@ -1128,3 +1128,9 @@ the push button and the motion light, and 0.2.3 released it, on M30's board mode
 - 2026-12-09: the owner pushed `v0.2.2`, then `v0.2.3`, and both releases were made. The 0.2.3
   executable GitHub built for Linux is byte for byte the one built from the release commit here, which
   made `rnest-circuits`' pages.
+- 2026-12-23: Bun 1.5.0, from 1.4.5, at the owner's asking. No code changed. On Linux, every test
+  passed, the compiled examples were the source's own, a 1.4.5 executable updated itself to a 1.5.0
+  one, and `rnest-circuits`' 116 tracked pages came out the same, byte for byte. A PNG's bytes differ
+  and its pixels do not, since 1.5 replaced the C libraries `Bun.Image` encoded with. It also took
+  libuv out of Bun on Windows, where `ratsnest update` renames itself while it runs, which only
+  continuous integration could try.

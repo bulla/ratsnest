@@ -173,11 +173,11 @@ on a range or on a running Bun other than the one pinned.
 
 | Layer                  | Choice                                                                                                                                   |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime                | Bun `1.4.5`, and nothing else: it installs, runs the scripts and the generator, and tests with `bun test` (ADR 0009)                     |
+| Runtime                | Bun `1.5.0`, and nothing else: it installs, runs the scripts and the generator, and tests with `bun test` (ADR 0009)                     |
 | Language               | TypeScript `7.0.2`, checked with `tsc --noEmit`, run by Bun                                                                              |
 | Framework              | None, and no bundler: the engine writes each page as a string (ADR 0008)                                                                 |
 | Tests                  | `bun test`, and jsdom `31.0.1` for the page's one script                                                                                 |
-| Types                  | `@types/bun` `1.4.5`, `@types/jsdom` `30.0.0`                                                                                            |
+| Types                  | `@types/bun` `1.5.0`, `@types/jsdom` `30.0.0`                                                                                            |
 | Lint and format        | Biome `2.6.8`                                                                                                                            |
 | Declarative check      | `@babel/parser` `8.1.3` (ADR 0007, ADR 0009)                                                                                             |
 | Font                   | Nunito `3.602`, cut by Google Fonts' subsetter into two variable WOFF2 files, committed in `fonts/` and carried by every page (ADR 0012) |

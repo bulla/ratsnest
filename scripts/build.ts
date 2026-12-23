@@ -26,7 +26,7 @@ export type Target = (typeof TARGETS)[number];
 export const executableOf = (target: Target): string =>
   `ratsnest-${target}${target.startsWith("windows") ? ".exe" : ""}`;
 
-/** The Bun every executable is, as `packageManager` pins it: `1.4.5`. */
+/** The Bun every executable is, as `packageManager` pins it: `1.5.0`. */
 const pinnedBun = (): string => {
   const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const [, version] = String(manifest.packageManager ?? "").split("@");
