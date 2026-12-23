@@ -1134,3 +1134,7 @@ the push button and the motion light, and 0.2.3 released it, on M30's board mode
   and its pixels do not, since 1.5 replaced the C libraries `Bun.Image` encoded with. It also took
   libuv out of Bun on Windows, where `ratsnest update` renames itself while it runs, which only
   continuous integration could try.
+- 2026-12-23: the executables trimmed (ADR 0078). Bun 1.5.0 alone took Linux's from 110 MB to 162 MB,
+  and `--trim`, new and experimental, brings it to 90 MB. The compiled check updates `--from` a file,
+  so a trimmed executable made to say it was 0.2.2 was also let update itself from GitHub, and it put
+  the published 0.2.3 in place.

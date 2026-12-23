@@ -1,8 +1,9 @@
 /**
  * `bun run build`: one executable per platform, and the `NOTICES` file every release carries
  * (ADR 0016, ADR 0018). Each is compiled with `--conditions=browser`, without which fontkit's Unicode
- * data is read from a folder an executable does not have. `bun run build linux-x64` makes one target
- * alone, as the pull request workflow does.
+ * data is read from a folder an executable does not have, and with `--trim`, which leaves out what
+ * ratsnest never uses of Bun (ADR 0078). `bun run build linux-x64` makes one target alone, as the pull
+ * request workflow does.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -99,7 +100,7 @@ export async function notices(): Promise<string> {
 /** Compiles one platform's executable into `dist/`. */
 export async function build(target: Target): Promise<string> {
   const out = join(DIST, executableOf(target));
-  await $`bun build --compile --conditions=browser --target=bun-${target} ${join(ROOT, "src", "cli.ts")} --outfile ${out}`.quiet();
+  await $`bun build --compile --trim --conditions=browser --target=bun-${target} ${join(ROOT, "src", "cli.ts")} --outfile ${out}`.quiet();
   return out;
 }
 

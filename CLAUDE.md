@@ -182,7 +182,7 @@ on a range or on a running Bun other than the one pinned.
 | Declarative check      | `@babel/parser` `8.1.3` (ADR 0007, ADR 0009)                                                                                             |
 | Font                   | Nunito `3.602`, cut by Google Fonts' subsetter into two variable WOFF2 files, committed in `fonts/` and carried by every page (ADR 0012) |
 | Measuring words        | `fontkit` `3.0.0`, reading those same files (ADR 0012)                                                                                   |
-| Shipping               | One executable per platform from `bun build --compile --conditions=browser`, on GitHub Releases (ADR 0016)                               |
+| Shipping               | One executable per platform from `bun build --compile --trim --conditions=browser`, on GitHub Releases (ADR 0016, ADR 0078)              |
 | Versions               | Strict SemVer, computed by `bun run release` and compared with `Bun.semver` (ADR 0017)                                                   |
 | Continuous integration | GitHub Actions on Bun alone: one workflow for every pull request and push to `develop`, one for every `v*` tag (ADR 0020)                |
 | Looking at a page      | The Playwright and Chromium installed where the work is done, never a dependency                                                         |
